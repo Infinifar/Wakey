@@ -85,4 +85,16 @@
     <string name="wait_retry">请求频繁，请稍后重试。</string>
     <string name="failed">请检查网络和设备配置。</string>
     <string name="belongs">设备归属</string>
+    <string name="power_controls">远程控制</string>
+    <string name="shutdown">关机</string>
+    <string name="restart">重启</string>
+    <string name="sleep">睡眠</string>
+    <string name="lock">锁屏</string>
+    <string name="power_hint">需在目标电脑运行 Wakey Agent，并在桥接配置中填写控制地址。控制密钥仅在本次会话保留。</string>
+    <string name="control_key">控制密钥 · 64 位十六进制</string>
+    <string name="power_warning">请核对电脑和桥接地址。密钥将发送至该桥接，操作可能导致未保存的工作丢失。</string>
+    <string name="power_ok">系统已接受操作请求。</string>
+    <string name="dry_run">模拟验证通过，电脑未执行实际操作。</string>
+    <string name="power_disabled">操作被拒绝，请检查控制地址、设备 ID 和电脑端授权。</string>
+    <string name="power_unknown">未收到确认。请先检查电脑状态和控制密钥，避免重复操作。</string>
 </resources>

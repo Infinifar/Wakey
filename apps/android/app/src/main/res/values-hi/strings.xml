@@ -85,4 +85,16 @@
     <string name="wait_retry">बहुत से अनुरोध हैं। कुछ देर रुकें।</string>
     <string name="failed">नेटवर्क और डिवाइस सेटिंग जाँचें।</string>
     <string name="belongs">कनेक्शन</string>
+    <string name="power_controls">रिमोट कंट्रोल</string>
+    <string name="shutdown">बंद करें</string>
+    <string name="restart">रीस्टार्ट</string>
+    <string name="sleep">स्लीप</string>
+    <string name="lock">लॉक</string>
+    <string name="power_hint">पीसी पर Wakey Agent को ब्रिज से जोड़ें। कुंजी केवल इस सत्र में रहेगी।</string>
+    <string name="control_key">नियंत्रण कुंजी · 64 हेक्स अंक</string>
+    <string name="power_warning">कुंजी भेजने से पहले पीसी और ब्रिज जाँचें। बिना सहेजा काम खो सकता है।</string>
+    <string name="power_ok">सिस्टम ने अनुरोध स्वीकार किया।</string>
+    <string name="dry_run">परीक्षण सफल। कोई कार्रवाई नहीं हुई।</string>
+    <string name="power_disabled">एजेंट, ID और अनुमत काम जाँचें।</string>
+    <string name="power_unknown">पुष्टि नहीं मिली। दोबारा प्रयास से पहले पीसी और कुंजी जाँचें।</string>
 </resources>

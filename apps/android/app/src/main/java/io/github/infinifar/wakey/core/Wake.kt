@@ -15,7 +15,8 @@ sealed interface Route {
         val tls: StoredTls = StoredTls(),
         val certificateOnly: Boolean = false,
         val needsClient: Boolean = false,
-        val needsCa: Boolean = false
+        val needsCa: Boolean = false,
+        val powerEnabled: Boolean = false
     ) : Route
 }
 
@@ -87,6 +88,10 @@ enum class SendResult(val message: Int) {
     PROXY_AUTH(R.string.proxy_hint),
     MISSING(R.string.missing),
     WAIT(R.string.wait_retry),
+    ACCEPTED(R.string.power_ok),
+    SIMULATED(R.string.dry_run),
+    DISABLED(R.string.power_disabled),
+    UNCONFIRMED(R.string.power_unknown),
     FAILED(R.string.failed)
 }
 

@@ -85,4 +85,16 @@
     <string name="wait_retry">Too many requests. Try again shortly.</string>
     <string name="failed">Check the network and device settings.</string>
     <string name="belongs">Connected via</string>
+    <string name="power_controls">Power controls</string>
+    <string name="shutdown">Shut down</string>
+    <string name="restart">Restart</string>
+    <string name="sleep">Sleep</string>
+    <string name="lock">Lock</string>
+    <string name="power_hint">Pair the bridge with Wakey Agent on this computer. The control key is kept only for this session.</string>
+    <string name="control_key">Control key · 64 hex digits</string>
+    <string name="power_warning">Check the computer and trusted bridge before sending the key. Unsaved work may be lost.</string>
+    <string name="power_ok">The system accepted the request.</string>
+    <string name="dry_run">Test passed. No action was performed.</string>
+    <string name="power_disabled">Check the agent, device ID and allowed actions.</string>
+    <string name="power_unknown">No confirmation. Check the computer and control key before retrying.</string>
 </resources>

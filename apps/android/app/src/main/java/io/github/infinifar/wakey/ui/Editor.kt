@@ -42,6 +42,7 @@ fun DeviceEditor(
     var host by rememberSaveable { mutableStateOf(local?.host.orEmpty()) }
     var port by rememberSaveable { mutableStateOf((local?.port ?: 9).toString()) }
     var origin by rememberSaveable { mutableStateOf(remote?.origin ?: "https://") }
+    var power by rememberSaveable { mutableStateOf(remote?.powerEnabled ?: false) }
     var id by rememberSaveable { mutableStateOf(remote?.deviceId.orEmpty()) }
     var error by remember { mutableStateOf<Int?>(null) }
     var deleting by remember { mutableStateOf(false) }
@@ -96,6 +97,11 @@ fun DeviceEditor(
                 if (bridge) {
                     Field(stringResource(R.string.bridge_origin), origin, KeyboardType.Uri) { origin = it }
                     Field(stringResource(R.string.device_id), id) { id = it }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(power, { power = it })
+                        Text(stringResource(R.string.power_controls), Modifier.padding(start = 12.dp))
+                    }
+                    if (power) Text(stringResource(R.string.power_hint), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.tls), style = MaterialTheme.typography.titleSmall)
                     CertificateField(stringResource(R.string.client), client, retained.client != null,
                         choose = { selectClient.launch(arrayOf("*/*")) },
@@ -152,7 +158,7 @@ fun DeviceEditor(
                     error = R.string.cert_required
                     return@Button
                 }
-                val route = if (bridge) Route.Bridge(address, id.trim(), retained, hasClient && certificateOnly)
+                val route = if (bridge) Route.Bridge(address, id.trim(), retained, hasClient && certificateOnly, powerEnabled = power)
                     else Route.Local(mac.trim(), broadcast.trim(), port.toIntOrNull() ?: 0, host.trim())
                 val next = Device(device?.key ?: UUID.randomUUID().toString(), name.trim(), route)
                 val files = CertificateImport(client, password, ca)

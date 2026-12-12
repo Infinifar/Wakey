@@ -92,9 +92,21 @@ class BridgeTlsTest {
                             .takeWhile { it.isNotEmpty() }.toList()
                             .firstOrNull { it.startsWith("Authorization:", ignoreCase = true) }
                             ?.substringAfter(": ")
+                        val power = request.contains("/power/")
+                        if (power) {
+                            val body = CharArray(64)
+                            var n = 0
+                            while (n < 64) {
+                                val count = headers.read(body, n, 64 - n)
+                                if (count < 0) throw IOException("unexpected EOF")
+                                n += count
+                            }
+                            check(body.concatToString() == "cd".repeat(32))
+                        }
                         requests.add("$request ${socket.session.peerPrincipal.name} $auth")
+                        val status = if (power) "202 Accepted" else "204 No Content"
                         socket.outputStream.write(
-                            "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".toByteArray()
+                            "HTTP/1.1 $status\r\nConnection: close\r\n\r\n".toByteArray()
                         )
                     }
                 } catch (_: IOException) {
@@ -112,6 +124,11 @@ class BridgeTlsTest {
             assertEquals(SendResult.SENT, sendWake(only, null, tls))
             assertEquals("POST /v1/devices/desk/wake HTTP/1.1 CN=client null", requests.poll())
 
+            val request = PowerRequest(Power.Lock, "cd".repeat(32))
+            assertThrows(IllegalArgumentException::class.java) { sendPower(device, request, token, tls) }
+            val enabled = device.copy(route = route.copy(powerEnabled = true))
+            assertEquals(SendResult.ACCEPTED, sendPower(enabled, request, token, tls))
+            assertEquals("POST /v1/devices/desk/power/lock HTTP/1.1 CN=client Bearer $token", requests.poll())
             for (missing in listOf(route.tls.copy(client = null), route.tls.copy(ca = null))) {
                 assertThrows(IOException::class.java) {
                     sendWake(device.copy(route = route.copy(tls = missing)), token, tls)

@@ -85,4 +85,16 @@
     <string name="wait_retry">Troppe richieste. Attendi.</string>
     <string name="failed">Verifica rete e impostazioni.</string>
     <string name="belongs">Connessione</string>
+    <string name="power_controls">Controllo remoto</string>
+    <string name="shutdown">Spegni</string>
+    <string name="restart">Riavvia</string>
+    <string name="sleep">Sospendi</string>
+    <string name="lock">Blocca</string>
+    <string name="power_hint">Collega il bridge a Wakey Agent sul PC. La chiave resta solo per la sessione.</string>
+    <string name="control_key">Chiave · 64 cifre esadecimali</string>
+    <string name="power_warning">Verifica PC e bridge prima di inviare la chiave. Potresti perdere il lavoro non salvato.</string>
+    <string name="power_ok">Richiesta accettata dal sistema.</string>
+    <string name="dry_run">Test riuscito. Nessuna operazione eseguita.</string>
+    <string name="power_disabled">Verifica agente, ID e azioni consentite.</string>
+    <string name="power_unknown">Nessuna conferma. Controlla PC e chiave prima di riprovare.</string>
 </resources>

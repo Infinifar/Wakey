@@ -85,4 +85,16 @@
     <string name="wait_retry">طلبات كثيرة. انتظر قليلًا.</string>
     <string name="failed">تحقق من الشبكة وإعدادات الجهاز.</string>
     <string name="belongs">الاتصال عبر</string>
+    <string name="power_controls">التحكم عن بُعد</string>
+    <string name="shutdown">إيقاف</string>
+    <string name="restart">إعادة التشغيل</string>
+    <string name="sleep">سكون</string>
+    <string name="lock">قفل</string>
+    <string name="power_hint">اربط الجسر ببرنامج Wakey Agent على الحاسوب. يُحفظ المفتاح لهذه الجلسة فقط.</string>
+    <string name="control_key">مفتاح التحكم · 64 رقمًا سداسيًا</string>
+    <string name="power_warning">تحقق من الحاسوب والجسر قبل إرسال المفتاح. قد تفقد العمل غير المحفوظ.</string>
+    <string name="power_ok">قبل النظام الطلب.</string>
+    <string name="dry_run">نجح الاختبار دون تنفيذ إجراء.</string>
+    <string name="power_disabled">تحقق من البرنامج والمعرّف والإجراءات المسموح بها.</string>
+    <string name="power_unknown">لا تأكيد. تحقق من الحاسوب والمفتاح قبل إعادة المحاولة.</string>
 </resources>

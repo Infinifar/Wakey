@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 /** Rounded strokes on a 24dp grid. Labels are provided by each enclosing control. */
 enum class Symbol(val path: String) {
     Power("M12 2 V11 M6.1 5.5 A9 9 0 1 0 17.9 5.5"),
+    Restart("M12 3 A9 9 0 1 1 4 8 M12 3 L15 0.9 M12 3 L15 6.5"),
+    Sleep("M19 17 A9 9 0 0 1 8 4 A9 9 0 1 0 19 17 Z M14 4 H19 L14 10 H19"),
     Plus("M12 5 V19 M5 12 H19"),
     Settings("M3 7 H7 M12 7 H21 M3 17 H12 M17 17 H21 M12 7 A2.5 2.5 0 1 1 7 7 A2.5 2.5 0 1 1 12 7 M17 17 A2.5 2.5 0 1 1 12 17 A2.5 2.5 0 1 1 17 17"),
     Monitor("M4 4 H20 Q22 4 22 6 V16 H2 V6 Q2 4 4 4 Z M12 16 V20 M8 20 H16"),

@@ -85,4 +85,16 @@
     <string name="wait_retry">Zu viele Anfragen. Kurz warten.</string>
     <string name="failed">Netzwerk und Geräteeinstellungen prüfen.</string>
     <string name="belongs">Verbindung über</string>
+    <string name="power_controls">Fernsteuerung</string>
+    <string name="shutdown">Ausschalten</string>
+    <string name="restart">Neustart</string>
+    <string name="sleep">Ruhezustand</string>
+    <string name="lock">Sperren</string>
+    <string name="power_hint">Bridge mit Wakey Agent am PC koppeln. Der Schlüssel gilt nur für diese Sitzung.</string>
+    <string name="control_key">Steuerschlüssel · 64 Hex-Zeichen</string>
+    <string name="power_warning">Vor dem Senden des Schlüssels PC und Bridge prüfen. Ungespeicherte Arbeit kann verloren gehen.</string>
+    <string name="power_ok">Anfrage vom System angenommen.</string>
+    <string name="dry_run">Test erfolgreich. Keine Aktion ausgeführt.</string>
+    <string name="power_disabled">Agent, Geräte-ID und freigegebene Aktionen prüfen.</string>
+    <string name="power_unknown">Keine Bestätigung. Vor erneutem Versuch PC und Schlüssel prüfen.</string>
 </resources>

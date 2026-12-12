@@ -7,17 +7,19 @@ STOP=10
 . /usr/share/libubox/jshn.sh
 
 write_device() {
-	local id mac broadcast port
+	local id mac broadcast port control
 	config_get id "$1" id
 	config_get mac "$1" mac
 	config_get broadcast "$1" broadcast
 	config_get port "$1" port 9
+	config_get control "$1" control
 	[ "$first" = 1 ] || printf ','
 	first=0
 	json_init
 	json_add_string id "$id"
 	json_add_string mac "$mac"
 	json_add_string destination "$broadcast:$port"
+	[ -z "$control" ] || json_add_string control "$control"
 	json_dump
 }
 

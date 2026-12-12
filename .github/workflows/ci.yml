@@ -7,8 +7,14 @@ permissions:
 jobs:
   bridge:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: linux-amd64 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: linux-arm64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-amd64 }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-arm64 }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -17,10 +23,32 @@ jobs:
       - run: cargo +1.91.1 fmt --all --check
       - run: cargo +1.91.1 clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo +1.91.1 test --workspace --locked
-      - run: cargo +1.91.1 build --locked --release
+      - run: rustup target add --toolchain 1.91.1 ${{ matrix.target }}
+      - run: cargo +1.91.1 build --locked --release --workspace --target ${{ matrix.target }}
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+      - name: Test packaged binaries without executing power operations
+        shell: bash
+        run: |
+          out=target/${{ matrix.target }}/release
+          py=python3; suffix=""
+          if [[ "$RUNNER_OS" = Windows ]]; then py=python; suffix=".exe"; fi
+          "$py" scripts/smoke.py "$out/wakey-bridge$suffix"
+          "$py" scripts/control_smoke.py "$out/wakey-bridge$suffix" "$out/wakey-agent$suffix"
+          mkdir dist
+          if [[ "$RUNNER_OS" = Windows ]]; then
+            cp "$out"/wakey-{bridge,agent}.exe dist/
+          else
+            tar -czf dist/wakey-${{ matrix.name }}.tar.gz -C "$out" wakey-bridge wakey-agent
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wakey-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
       - if: runner.os == 'Linux'
         run: |
-          python3 scripts/smoke.py target/release/wakey-bridge
           cargo +1.91.1 build --locked --features mcp
           python3 scripts/mcp_smoke.py target/debug/wakey-bridge
           docker compose config -q

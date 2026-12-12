@@ -16,6 +16,7 @@ internal fun Device.encode(portable: Boolean = false) = JSONObject().apply {
         is Route.Bridge -> {
             put("origin", route.origin)
             put("id", route.deviceId)
+            if (route.powerEnabled) put("powerEnabled", true)
             if (!portable) {
                 put("client", route.tls.client)
                 put("ca", route.tls.ca)
@@ -37,7 +38,8 @@ internal fun JSONObject.decode(importKey: String? = null): Device {
             ),
             optBoolean("certificateOnly", false),
             optBoolean("needsClient", false),
-            optBoolean("needsCa", false)
+            optBoolean("needsCa", false),
+            optBoolean("powerEnabled", false)
         )
     } else {
         Route.Local(getString("mac"), getString("broadcast"), getInt("port"), optString("host", ""))

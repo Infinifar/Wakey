@@ -3,6 +3,7 @@ mod config;
 mod discovery;
 #[cfg(feature = "mcp")]
 mod mcp;
+mod power;
 
 use std::{
     env, fs,
@@ -30,6 +31,9 @@ const COOLDOWN: Duration = Duration::from_secs(3);
 enum WakeError {
     Unauthorized,
     UnknownDevice,
+    Disabled,
+    Unconfirmed,
+    Rejected,
     CoolingDown,
     Send(std::io::Error),
 }
@@ -39,6 +43,9 @@ impl IntoResponse for WakeError {
         let (status, code) = match self {
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             Self::UnknownDevice => (StatusCode::NOT_FOUND, "unknown_device"),
+            Self::Disabled => (StatusCode::FORBIDDEN, "control_disabled"),
+            Self::Unconfirmed => (StatusCode::BAD_GATEWAY, "control_unconfirmed"),
+            Self::Rejected => (StatusCode::CONFLICT, "control_rejected"),
             Self::CoolingDown => (StatusCode::TOO_MANY_REQUESTS, "cooldown"),
             Self::Send(error) => {
                 eprintln!("UDP send failed: {error}");
@@ -58,11 +65,7 @@ async fn send(device: &config::Device) -> std::io::Result<()> {
     Ok(())
 }
 
-async fn wake(
-    State(config): State<Shared>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-) -> Result<StatusCode, WakeError> {
+fn authorize(config: &Config, headers: &HeaderMap) -> Result<(), WakeError> {
     let mut values = headers.get_all(AUTHORIZATION).iter();
     let auth = values.next().ok_or(WakeError::Unauthorized)?;
     if values.next().is_some()
@@ -70,6 +73,15 @@ async fn wake(
     {
         return Err(WakeError::Unauthorized);
     }
+    Ok(())
+}
+
+async fn wake(
+    State(config): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<StatusCode, WakeError> {
+    authorize(&config, &headers)?;
     let device = config.devices.get(&id).ok_or(WakeError::UnknownDevice)?;
     wake_device(device).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -90,6 +102,10 @@ fn router(config: Config) -> Router {
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/v1/devices/{id}/wake", post(wake))
+        .route(
+            "/v1/devices/{id}/power/{action}",
+            post(power::power).layer(axum::extract::DefaultBodyLimit::max(64)),
+        )
         .with_state(Arc::new(config))
 }
 

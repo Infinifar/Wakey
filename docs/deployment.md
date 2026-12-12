@@ -48,7 +48,7 @@ curl --fail http://127.0.0.1:8787/healthz
 
 桥接端为命令行常驻程序。直接使用预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
 
-### Windows 10/11 x64
+### Windows 10/11 x64 与 Windows 11 ARM64
 
 以下命令在仓库根目录的 PowerShell 中执行。生成令牌后请限制文件访问权限，手动编辑设备信息再启动。使用已编译的独立程序时将最后一行改成 `.\wakey-bridge.exe`。
 

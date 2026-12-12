@@ -11,11 +11,14 @@ struct Entry {
     id: String,
     mac: String,
     destination: SocketAddrV4,
+    control: Option<SocketAddrV4>,
 }
 
 pub struct Device {
     pub mac: Mac,
     pub destination: SocketAddrV4,
+    pub control: Option<SocketAddrV4>,
+    pub last_control: Mutex<Option<Instant>>,
     pub last_sent: Mutex<Option<Instant>>,
 }
 
@@ -44,10 +47,7 @@ impl Config {
         for entry in entries {
             let id = entry.id;
             ensure!(
-                (1..=48).contains(&id.len())
-                    && id
-                        .bytes()
-                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
+                wakey_control::valid_id(&id),
                 "invalid device id (use 1–48 ASCII letters, digits, '-' or '_')"
             );
             ensure!(!devices.contains_key(&id), "duplicate device id {id}");
@@ -62,11 +62,19 @@ impl Config {
                     && !destination.ip().is_multicast(),
                 "invalid IPv4 destination for {id}"
             );
+            if let Some(addr) = entry.control {
+                ensure!(
+                    wakey_control::private_endpoint(addr),
+                    "invalid private control address for {id}"
+                );
+            }
             devices.insert(
                 id,
                 Device {
                     mac,
                     destination,
+                    control: entry.control,
+                    last_control: Mutex::new(None),
                     last_sent: Mutex::new(None),
                 },
             );

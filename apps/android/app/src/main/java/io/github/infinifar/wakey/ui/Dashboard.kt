@@ -148,15 +148,22 @@ private val shortcuts = listOf(
     Triple(Action.Check, Symbol.Check, R.string.check)
 )
 
+private val controls = listOf(
+    Triple(Power.Shutdown, Symbol.Power, R.string.shutdown),
+    Triple(Power.Restart, Symbol.Restart, R.string.restart),
+    Triple(Power.Sleep, Symbol.Sleep, R.string.sleep),
+    Triple(Power.Lock, Symbol.Lock, R.string.lock)
+)
+
 @Composable
-private fun Shortcuts(hasDevice: Boolean, enabled: Boolean, act: (Action) -> Unit) {
+private fun <T> ActionGrid(items: List<Triple<T, Symbol, Int>>, enabled: (T) -> Boolean, act: (T) -> Unit) {
     val cols = if (LocalDensity.current.fontScale > 1.2f ||
         compact(370.dp)) 2 else 4
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        shortcuts.chunked(cols).forEach { row ->
+        items.chunked(cols).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                 row.forEach { (action, icon, label) ->
-                    val available = enabled && (hasDevice || action == Action.Discover)
+                    val available = enabled(action)
                     Surface(onClick = { act(action) }, enabled = available, color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).fillMaxHeight()
                             .heightIn(min = 80.dp).alpha(if (available) 1f else .46f)) {
@@ -221,7 +228,7 @@ private fun NetworkDetails(route: Route?, net: NetworkInfo) {
 }
 
 @Composable
-fun Dashboard(device: Device?, status: Int, busy: Boolean, network: NetworkInfo, act: (Action) -> Unit) {
+fun Dashboard(device: Device?, status: Int, busy: Boolean, network: NetworkInfo, onControl: (Power) -> Unit, act: (Action) -> Unit) {
     Scaffold { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -240,8 +247,12 @@ fun Dashboard(device: Device?, status: Int, busy: Boolean, network: NetworkInfo,
                         Modifier.padding(top = 10.dp, start = 4.dp), color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge)
                 }
+                if ((device?.route as? Route.Bridge)?.powerEnabled == true) {
+                    Section(R.string.power_controls)
+                    ActionGrid(controls, { !busy }, onControl)
+                }
                 Section(R.string.quick_actions)
-                Shortcuts(device != null, !busy, act)
+                ActionGrid(shortcuts, { !busy && (device != null || it == Action.Discover) }, act)
                 Section(R.string.network)
                 NetworkDetails(device?.route, network)
                 Spacer(Modifier.height(20.dp))

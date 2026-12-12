@@ -1,0 +1,15 @@
+[package]
+name = "wakey-control"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+snow = { version = "0.10", default-features = false, features = ["use-chacha20poly1305", "use-curve25519", "use-blake2", "use-getrandom"] }
+tokio = { version = "1", features = ["net", "io-util", "time"] }

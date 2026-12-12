@@ -85,4 +85,16 @@
     <string name="wait_retry">Muitas solicitações. Aguarde.</string>
     <string name="failed">Verifique a rede e as configurações.</string>
     <string name="belongs">Conexão</string>
+    <string name="power_controls">Controle remoto</string>
+    <string name="shutdown">Desligar</string>
+    <string name="restart">Reiniciar</string>
+    <string name="sleep">Suspender</string>
+    <string name="lock">Bloquear</string>
+    <string name="power_hint">Configure a ponte com Wakey Agent no PC. A chave fica só nesta sessão.</string>
+    <string name="control_key">Chave de controle · 64 dígitos hex</string>
+    <string name="power_warning">Confira o PC e a ponte antes de enviar a chave. Alterações não salvas podem ser perdidas.</string>
+    <string name="power_ok">O sistema aceitou o pedido.</string>
+    <string name="dry_run">Teste concluído. Nenhuma ação executada.</string>
+    <string name="power_disabled">Confira agente, ID e ações permitidas.</string>
+    <string name="power_unknown">Sem confirmação. Confira o PC e a chave antes de repetir.</string>
 </resources>

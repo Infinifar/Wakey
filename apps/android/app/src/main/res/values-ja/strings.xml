@@ -85,4 +85,16 @@
     <string name="wait_retry">しばらくしてから再試行してください。</string>
     <string name="failed">ネットワークと端末設定を確認してください。</string>
     <string name="belongs">接続先</string>
+    <string name="power_controls">電源操作</string>
+    <string name="shutdown">終了</string>
+    <string name="restart">再起動</string>
+    <string name="sleep">スリープ</string>
+    <string name="lock">ロック</string>
+    <string name="power_hint">PC の Wakey Agent とブリッジを設定してください。鍵はセッション中のみ保持します。</string>
+    <string name="control_key">操作キー（16 進 64 桁）</string>
+    <string name="power_warning">鍵の送信先と対象 PC を確認してください。未保存の作業が失われる場合があります。</string>
+    <string name="power_ok">システムが要求を受け付けました。</string>
+    <string name="dry_run">テスト成功。操作は実行されていません。</string>
+    <string name="power_disabled">エージェント、ID と許可された操作を確認してください。</string>
+    <string name="power_unknown">確認がありません。再試行前に PC と鍵を確認してください。</string>
 </resources>

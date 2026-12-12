@@ -27,7 +27,7 @@ Makefile 打包已经编译好的程序。CPU 架构、ABI 和 SDK 必须一致�
 将 IPK 复制到路由器的 `/tmp`。以管理员在路由器执行安装，确认已生成专用的 `wakey` 用户和组。生成令牌需要 `openssl` 命令，也可以在可信电脑上生成后安全传入。已有密钥时不要覆盖。
 
 ```sh
-opkg install /tmp/wakey_0.2.0-r1_x86_64.ipk
+opkg install /tmp/wakey_0.3.0-r1_x86_64.ipk
 umask 077
 openssl rand -hex 32 > /etc/wakey.token
 chown root:wakey /etc/wakey.token

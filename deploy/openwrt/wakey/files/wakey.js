@@ -35,6 +35,10 @@ return view.extend({
         port.datatype = 'port';
         port.default = '9';
         port.rmempty = false;
+        var control = devices.option(form.Value, 'control', _('Desktop control endpoint'),
+            _('Optional private IPv4:port of the paired Wakey agent. Leave empty to disable power controls.'));
+        control.placeholder = '192.168.1.20:8788';
+        control.datatype = 'ipaddrport';
         return map.render();
     }
 });

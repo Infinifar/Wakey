@@ -4,9 +4,9 @@
 
 用 Android 唤醒家里的电脑。手机在同一局域网时可直接发包，出门后可通过家中常开的路由器、NAS 或电脑转发。灵感来自 Wolow，独立实现，采用 [MIT 许可证](LICENSE)。
 
-**0.2.0 · Android 12–17**　支持局域网发现、直发、跨多个 HTTPS 桥接切换、mTLS 和设置备份。界面有 13 种语言，跟随系统动态配色。Docker 还可以作为本地 MCP 服务由 Agent 按需启动。
+**0.3.0 · Android 12–17**　支持局域网发现、直发、跨多个 HTTPS 桥接切换、mTLS 和设置备份。界面有 13 种语言，跟随系统动态配色。Docker 还可以作为本地 MCP 服务由 Agent 按需启动。
 
-[Android 操作与备份](docs/android.md) · [局域网发现](docs/deployment.md#discovery) · [Agent 接入](docs/mcp.md)
+[Android 操作与备份](docs/android.md) · [局域网发现](docs/deployment.md#discovery) · [Agent 接入](docs/mcp.md) · [远程关机、重启、睡眠和锁屏](docs/control.md)
 
 <p>
   <img src="docs/images/home-zh.png" width="270" alt="简体中文深色主题，局域网直发">

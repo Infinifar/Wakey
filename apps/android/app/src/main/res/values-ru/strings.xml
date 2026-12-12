@@ -85,4 +85,16 @@
     <string name="wait_retry">Слишком много запросов. Подождите.</string>
     <string name="failed">Проверьте сеть и настройки.</string>
     <string name="belongs">Подключение</string>
+    <string name="power_controls">Управление питанием</string>
+    <string name="shutdown">Выключить</string>
+    <string name="restart">Перезапуск</string>
+    <string name="sleep">Сон</string>
+    <string name="lock">Блокировка</string>
+    <string name="power_hint">Свяжите мост с Wakey Agent на ПК. Ключ хранится только до конца сеанса.</string>
+    <string name="control_key">Ключ управления · 64 знака HEX</string>
+    <string name="power_warning">Проверьте ПК и мост перед отправкой ключа. Несохранённые данные могут быть потеряны.</string>
+    <string name="power_ok">Запрос принят системой.</string>
+    <string name="dry_run">Проверка пройдена без выполнения действия.</string>
+    <string name="power_disabled">Проверьте агент, ID и разрешения.</string>
+    <string name="power_unknown">Нет подтверждения. Перед повтором проверьте ПК и ключ.</string>
 </resources>

@@ -52,6 +52,7 @@ internal fun WakeTheme(content: @Composable () -> Unit) {
 private fun App(activity: MainActivity, model: Devices = viewModel()) {
     val network = networkInfo()
     var panel by rememberSaveable { mutableStateOf<Action?>(null) }
+    var power by remember { mutableStateOf<Power?>(null) }
     var draft by remember { mutableStateOf<Device?>(null) }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     var resolving by remember { mutableStateOf(false) }
@@ -96,7 +97,16 @@ private fun App(activity: MainActivity, model: Devices = viewModel()) {
         }
     }
     Dashboard(model.current, if (resolving) R.string.checking else model.status,
-        model.busy || resolving, network, ::act)
+        model.busy || resolving, network, { power = it }, ::act)
+    power?.let { action ->
+        model.current?.let { device ->
+            PowerPrompt(device, action, model.needsToken(device), model.needsControlKey(device),
+                close = { power = null }) { token, key ->
+                power = null
+                access(device) { model.control(device, action, token, key) }
+            }
+        }
+    }
     when (panel) {
         Action.Add, Action.Edit -> DeviceEditor(if (panel == Action.Edit) model.current else null,
             draft, network.broadcast, model::save, model::remove, ::close)

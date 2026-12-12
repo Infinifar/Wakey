@@ -10,8 +10,8 @@ android {
         applicationId = namespace
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
     // Keep every translation available to the in-app picker, even when offline.
     bundle { language { enableSplit = false } }

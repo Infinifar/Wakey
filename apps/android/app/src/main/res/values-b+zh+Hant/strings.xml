@@ -85,4 +85,16 @@
     <string name="wait_retry">請求過多，請稍後重試。</string>
     <string name="failed">請檢查網路與裝置設定。</string>
     <string name="belongs">裝置所屬</string>
+    <string name="power_controls">遠端控制</string>
+    <string name="shutdown">關機</string>
+    <string name="restart">重新啟動</string>
+    <string name="sleep">睡眠</string>
+    <string name="lock">鎖定</string>
+    <string name="power_hint">請在目標電腦啟用 Wakey Agent 並設定橋接控制位址。控制金鑰僅於本次工作階段保留。</string>
+    <string name="control_key">控制金鑰 · 64 位十六進位</string>
+    <string name="power_warning">請確認電腦與橋接位址。金鑰將傳送至該橋接，未儲存的工作可能遺失。</string>
+    <string name="power_ok">系統已接受操作請求。</string>
+    <string name="dry_run">模擬驗證通過，電腦未執行操作。</string>
+    <string name="power_disabled">操作遭拒，請檢查控制位址、裝置 ID 與電腦端授權。</string>
+    <string name="power_unknown">未收到確認。重試前請檢查電腦與控制金鑰。</string>
 </resources>

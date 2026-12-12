@@ -1,9 +1,9 @@
 [workspace]
-members = ["crates/wol", "crates/bridge"]
+members = ["crates/wol", "crates/bridge", "crates/control", "crates/agent"]
 resolver = "3"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.91"
 license = "MIT"

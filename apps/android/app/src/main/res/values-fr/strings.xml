@@ -85,4 +85,16 @@
     <string name="wait_retry">Trop de requêtes. Patientez.</string>
     <string name="failed">Vérifiez le réseau et les paramètres.</string>
     <string name="belongs">Connexion via</string>
+    <string name="power_controls">Contrôle à distance</string>
+    <string name="shutdown">Éteindre</string>
+    <string name="restart">Redémarrer</string>
+    <string name="sleep">Veille</string>
+    <string name="lock">Verrouiller</string>
+    <string name="power_hint">Reliez le pont à Wakey Agent sur ce PC. La clé reste en mémoire pour cette session.</string>
+    <string name="control_key">Clé de contrôle · 64 chiffres hex</string>
+    <string name="power_warning">Vérifiez le PC et le pont avant d’envoyer la clé. Les données non enregistrées risquent d’être perdues.</string>
+    <string name="power_ok">Demande acceptée par le système.</string>
+    <string name="dry_run">Test réussi. Aucune action exécutée.</string>
+    <string name="power_disabled">Vérifiez l’agent, l’ID et les actions autorisées.</string>
+    <string name="power_unknown">Sans confirmation. Vérifiez le PC et la clé avant de réessayer.</string>
 </resources>

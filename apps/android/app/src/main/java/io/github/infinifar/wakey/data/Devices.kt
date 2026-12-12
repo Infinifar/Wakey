@@ -15,6 +15,7 @@ import org.json.JSONArray
 class Devices(app: Application) : AndroidViewModel(app) {
     private val storage = app.getSharedPreferences("devices", 0)
     private val tokens = mutableMapOf<String, String>()
+    private val controlKeys = mutableMapOf<String, String>()
     private val tls = BridgeTls(::certificateKey)
 
     var devices by mutableStateOf<List<Device>>(emptyList())
@@ -46,6 +47,7 @@ class Devices(app: Application) : AndroidViewModel(app) {
         val index = next.indexOfFirst { it.key == device.key }
         if (index < 0) next.add(device) else next[index] = device
         tokens.remove(device.key)
+        controlKeys.remove(device.key)
         update(next, device)
     }
 
@@ -77,7 +79,19 @@ class Devices(app: Application) : AndroidViewModel(app) {
 
     fun dismissToken() { needsToken = null }
 
-    fun runAction(device: Device, probe: Boolean, supplied: String? = null) {
+    fun needsToken(device: Device) = (device.route as? Route.Bridge)?.certificateOnly == false &&
+        device.key !in tokens
+
+    fun needsControlKey(device: Device) = device.key !in controlKeys
+
+    fun control(device: Device, action: Power, token: String?, secret: String?) {
+        if ((device.route as? Route.Bridge)?.powerEnabled != true) return
+        val key = secret ?: controlKeys[device.key] ?: return
+        if (needsToken(device) && token == null) return
+        runAction(device, false, token, PowerRequest(action, key))
+    }
+
+    fun runAction(device: Device, probe: Boolean, supplied: String? = null, power: PowerRequest? = null) {
         if (busy || current != device) return
         needsToken = null
         message = null
@@ -95,6 +109,7 @@ class Devices(app: Application) : AndroidViewModel(app) {
         val requiresToken = route is Route.Bridge && !route.certificateOnly
         val token = supplied ?: tokens[device.key]
         if (!probe && requiresToken && token == null) {
+            if (power != null) return
             needsToken = device
             return
         }
@@ -106,10 +121,16 @@ class Devices(app: Application) : AndroidViewModel(app) {
                     val ok = withContext(Dispatchers.IO) { reachable(device, tls) }
                     status = if (ok) R.string.online else R.string.timeout
                 } else {
-                    val result = withContext(Dispatchers.IO) { sendWake(device, token, tls) }
+                    val result = withContext(Dispatchers.IO) {
+                        if (power == null) sendWake(device, token, tls) else sendPower(device, power, token, tls)
+                    }
+                    val acknowledged = result == SendResult.ACCEPTED || result == SendResult.SIMULATED
+                    if (power != null) {
+                        if (acknowledged) controlKeys[device.key] = power.key else controlKeys.remove(device.key)
+                    }
                     if (requiresToken && token != null) {
                         if (result == SendResult.DENIED) tokens.remove(device.key)
-                        if (result == SendResult.SENT) tokens[device.key] = token
+                        if (result == SendResult.SENT || acknowledged) tokens[device.key] = token
                     }
                     if (result == SendResult.SENT) status = R.string.sent else message = result.message
                 }
@@ -120,7 +141,8 @@ class Devices(app: Application) : AndroidViewModel(app) {
             } catch (_: SecurityException) {
                 message = R.string.lan_needed
             } catch (_: java.io.IOException) {
-                if (probe) status = R.string.timeout else message = R.string.failed
+                if (probe) status = R.string.timeout
+                else message = if (power == null) R.string.failed else R.string.power_unknown
             } finally {
                 if (message != null) status = R.string.unknown
                 busy = false

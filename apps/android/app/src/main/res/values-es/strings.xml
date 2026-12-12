@@ -85,4 +85,16 @@
     <string name="wait_retry">Espera antes de reintentar.</string>
     <string name="failed">Revisa la red y los ajustes del dispositivo.</string>
     <string name="belongs">Conexión</string>
+    <string name="power_controls">Control remoto</string>
+    <string name="shutdown">Apagar</string>
+    <string name="restart">Reiniciar</string>
+    <string name="sleep">Suspender</string>
+    <string name="lock">Bloquear</string>
+    <string name="power_hint">Conecta el puente a Wakey Agent en el equipo. La clave solo se guarda en esta sesión.</string>
+    <string name="control_key">Clave de control · 64 dígitos hex</string>
+    <string name="power_warning">Comprueba el equipo y el puente antes de enviar la clave. Puedes perder cambios sin guardar.</string>
+    <string name="power_ok">El sistema aceptó la solicitud.</string>
+    <string name="dry_run">Prueba correcta. No se ejecutó la acción.</string>
+    <string name="power_disabled">Comprueba el agente, el ID y las acciones permitidas.</string>
+    <string name="power_unknown">Sin confirmar. Revisa el equipo y la clave antes de repetir.</string>
 </resources>
