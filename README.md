@@ -4,16 +4,26 @@
 
 用 Android 唤醒家里的电脑。手机在同一局域网时可直接发包，出门后可通过家中常开的路由器、NAS 或电脑转发。灵感来自 Wolow，独立实现，采用 [MIT 许可证](LICENSE)。
 
-**0.3.0 · Android 12–17**　支持局域网发现、直发、跨多个 HTTPS 桥接切换、mTLS 和设置备份。界面有 13 种语言，跟随系统动态配色。Docker 还可以作为本地 MCP 服务由 Agent 按需启动。
+**0.3.0 · Android 12–17**　支持局域网发现、直发、跨多个 HTTPS 桥接切换、mTLS 和设置备份。界面有 13 种语言，跟随系统动态配色。Linux、Windows 和 Docker 支持 AMD64 和 ARM64，macOS 支持 Apple Silicon。桌面代理提供按设备授权的远程控制，Docker MCP 可由 Agent 按需启动。
 
-[Android 操作与备份](docs/android.md) · [局域网发现](docs/deployment.md#discovery) · [Agent 接入](docs/mcp.md) · [远程关机、重启、睡眠和锁屏](docs/control.md)
+[Omarchy 4.6 桌面面板](docs/omarchy.md) · [Android 操作与备份](docs/android.md) · [局域网发现](docs/deployment.md#discovery) · [Agent 接入](docs/mcp.md) · [远程关机、重启、睡眠和锁屏](docs/control.md)
 
 <p>
   <img src="docs/images/home-zh.png" width="270" alt="简体中文深色主题，局域网直发">
+  <img src="docs/images/power-zh.png" width="270" alt="简体中文远程控制，关机、重启、睡眠、锁屏">
   <img src="docs/images/bridge-en.png" width="270" alt="英文浅色主题，显示桥接服务归属和 mTLS">
 </p>
 
-以上为 Compose 测试渲染，使用示例设备和网络数据。
+### Linux · Omarchy 4.6
+
+Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加与选择设备、启动本地桥接、唤醒、确认远程操作。可独立安装，Rust 服务无需图形环境。
+
+<p>
+  <img src="docs/images/omarchy-night.png" width="440" alt="Omarchy Tokyo Night 深色主题">
+  <img src="docs/images/omarchy-latte.png" width="440" alt="Omarchy Catppuccin Latte 浅色主题">
+</p>
+
+以上为 Compose 和 Qt Quick 测试渲染，使用示例设备和网络数据。
 
 ## 选择唤醒方式
 
@@ -55,12 +65,16 @@ cargo build --locked
 python3 scripts/smoke.py target/debug/wakey-bridge
 cargo build --locked --features mcp
 python3 scripts/mcp_smoke.py target/debug/wakey-bridge
+python3 scripts/control_smoke.py target/debug/wakey-bridge target/debug/wakey-agent
 python3 scripts/check-locales.py
 ```
 
 | 路径 | 职责 |
 | --- | --- |
 | [apps/android](apps/android) | Kotlin、Jetpack Compose、Material 3 Expressive，设备编辑、保存和唤醒 |
+| [apps/linux](apps/linux) | Qt 6 QML 面板、Omarchy 主题、用户级安装器 |
+| [crates/agent](crates/agent) | 目标电脑上的固定电源操作、授权列表和模拟模式 |
+| [crates/control](crates/control) | 桥接与电脑之间的 Noise 加密通道 |
 | [crates/wol](crates/wol) | 无第三方依赖的 MAC 值类型和 Magic Packet 编码 |
 | [crates/bridge](crates/bridge) | Axum、Tokio，配置校验、鉴权、冷却和 UDP 发送 |
 | [deploy/docker](deploy/docker) | 多阶段镜像、MCP 客户端配置和 Caddy 示例，根目录提供 Compose |

@@ -88,7 +88,7 @@
     <string name="power_controls">Fernsteuerung</string>
     <string name="shutdown">Ausschalten</string>
     <string name="restart">Neustart</string>
-    <string name="sleep">Ruhezustand</string>
+    <string name="sleep">Standby</string>
     <string name="lock">Sperren</string>
     <string name="power_hint">Bridge mit Wakey Agent am PC koppeln. Der Schlüssel gilt nur für diese Sitzung.</string>
     <string name="control_key">Steuerschlüssel · 64 Hex-Zeichen</string>

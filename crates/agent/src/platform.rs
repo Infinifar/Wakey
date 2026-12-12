@@ -7,6 +7,30 @@ use wakey_control::Action;
 
 #[cfg(target_os = "linux")]
 fn command(action: Action) -> Command {
+    let shell =
+        if action == Action::Lock && std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
+            let mut locations = vec![
+                std::path::PathBuf::from("/usr/bin/omarchy-shell"),
+                std::path::PathBuf::from("/usr/share/omarchy/bin/omarchy-shell"),
+            ];
+            if let Some(home) = std::env::home_dir() {
+                locations.push(home.join(".local/share/omarchy/bin/omarchy-shell"));
+            }
+            locations.into_iter().find(|path| path.is_file())
+        } else {
+            None
+        };
+    linux_command(action, shell.as_deref())
+}
+
+#[cfg(target_os = "linux")]
+fn linux_command(action: Action, omarchy: Option<&std::path::Path>) -> Command {
+    // Same lock IPC used by Omarchy 4.6's omarchy-system-lock.
+    if let (Action::Lock, Some(shell)) = (action, omarchy) {
+        let mut cmd = Command::new(shell);
+        cmd.args(["lock", "lock"]);
+        return cmd;
+    }
     let (binary, arg) = match action {
         Action::Shutdown => ("/usr/bin/systemctl", "poweroff"),
         Action::Restart => ("/usr/bin/systemctl", "reboot"),
@@ -68,4 +92,20 @@ pub fn execute(action: Action) -> io::Result<bool> {
         .stdin(Stdio::null())
         .status()
         .map(|s| s.success())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    #[test]
+    fn lock_uses_omarchy_ipc_or_logind_without_running_either() {
+        let shell = std::path::Path::new("/usr/bin/omarchy-shell");
+        let native = linux_command(Action::Lock, Some(shell));
+        assert_eq!(native.get_program(), shell);
+        assert_eq!(native.get_args().collect::<Vec<_>>(), ["lock", "lock"]);
+        let generic = linux_command(Action::Lock, None);
+        assert_eq!(generic.get_program(), "/usr/bin/loginctl");
+        let sleep = linux_command(Action::Sleep, Some(shell));
+        assert_eq!(sleep.get_program(), "/usr/bin/systemctl");
+    }
 }

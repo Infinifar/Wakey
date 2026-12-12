@@ -39,6 +39,9 @@ jobs:
           mkdir dist
           if [[ "$RUNNER_OS" = Windows ]]; then
             cp "$out"/wakey-{bridge,agent}.exe dist/
+          elif [[ "$RUNNER_OS" = Linux ]]; then
+            name="${{ matrix.name }}"
+            python3 scripts/package-linux.py "${name#linux-}" "$out" dist
           else
             tar -czf dist/wakey-${{ matrix.name }}.tar.gz -C "$out" wakey-bridge wakey-agent
           fi
@@ -56,6 +59,16 @@ jobs:
           sh -n deploy/openwrt/wakey/files/wakey.init
           node --check deploy/openwrt/wakey/files/wakey.js
           jq -e . deploy/openwrt/wakey/files/*.json >/dev/null
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'PySide6-Essentials>=6.8,<6.11'
+      - run: python scripts/panel_smoke.py
   android:
     # This image includes API 37 and Build Tools 36.0.0 under ANDROID_HOME.
     runs-on: ubuntu-24.04

@@ -21,3 +21,6 @@ local.properties
 
 /control.key
 /agent.json
+
+__pycache__/
+*.pyc

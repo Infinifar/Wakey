@@ -47,7 +47,7 @@ if (-not (Test-Path control.key)) {
 
 确认配对无误后，按需把 `shutdown`、`restart`、`sleep`、`lock` 加入目标电脑的 `allow`。退出模拟进程，改用 `./wakey-agent --enable` 或 `.\wakey-agent.exe --enable` 在**当前登录用户的图形会话**中运行。停止该进程或删除桥接中的 `control` 地址并重启桥接即可停用。不要把代理装进 Docker 或路由器来控制其他电脑。
 
-- Linux 使用 systemd 和 logind。锁屏需要当前桌面响应 logind 的锁定信号，Omarchy 需保持会话的锁屏服务运行。系统策略可能拒绝关机或休眠。
+- Linux 使用 systemd。Omarchy 4.6 在 Hyprland 会话中优先调用 `omarchy-shell lock lock`，其他桌面由 logind 请求锁屏。系统策略可能拒绝关机或休眠。
 - Windows 10/11 使用系统关机工具、锁屏 API 和睡眠 API。macOS 通过 System Events 请求操作，需按系统提示授予自动化权限，模拟系统锁屏快捷键时还需辅助功能权限。
 - 每条请求均需确认。系统接受请求后仍可能因未保存文件、权限或电源策略而未完成。关机或休眠有时先于响应发生。未收到确认时请先核对电脑状态，避免重复操作。
 

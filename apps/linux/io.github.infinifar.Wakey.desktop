@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Wakey
+GenericName=Wake-on-LAN bridge
+GenericName[zh_CN]=网络唤醒桥接
+Comment=Wake and control paired computers
+Comment[zh_CN]=唤醒和控制已配对的电脑
+Exec=wakey-panel
+Icon=io.github.infinifar.Wakey
+Terminal=false
+Categories=Network;Utility;
+StartupWMClass=io.github.infinifar.Wakey

@@ -2,7 +2,25 @@
 
 一个 `wakey` 包包含原生 Rust 程序、procd 启动脚本、UCI 配置、LuCI 表单和 rpcd 权限。无 LuCI 时可以直接使用 UCI。默认禁用服务，不添加防火墙规则，不在 WAN 监听。以下打包流程以 OpenWrt 24.10.4 x86/64 SDK 为例。
 
-## 制作 IPK
+## ARM64 安装包
+
+用 `opkg print-architecture` 确认路由器接受的架构，按输出匹配 IPK 文件名。OpenWrt 24.10.4 的参考构建如下。不要使用强制架构安装。其他固件或 APK 包管理器应使用对应 SDK 重新打包。
+
+| IPK 后缀 | SDK 目标示例 |
+| --- | --- |
+| `aarch64_generic` | `armsr/armv8`、`rockchip/armv8` |
+| `aarch64_cortex-a53` | `mediatek/filogic` |
+| `aarch64_cortex-a72` | `bcm27xx/bcm2711` |
+| `aarch64_cortex-a76` | `bcm27xx/bcm2712` |
+
+在安装了 SDK 构建依赖、Python 3.11+、zstd 及 Rust 的 x86_64 Linux 主机执行下列命令。脚本从 OpenWrt 官方源获取 SDK，校验 SHA-256，在临时目录编译、检查包内 ELF 架构并输出至 `target/ipk/`。路由器只运行桥接程序，控制代理安装在电脑端。
+
+```sh
+rustup target add aarch64-unknown-linux-musl
+python3 scripts/package-openwrt.py mediatek/filogic
+```
+
+## 制作 x86_64 IPK
 
 在 Linux 安装 OpenWrt SDK 所需的构建工具，解压与固件匹配的 SDK。从仓库根目录执行，确保 SDK 中没有同名的本地定制包。
 

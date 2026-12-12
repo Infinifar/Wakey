@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import io.github.infinifar.wakey.core.*
@@ -157,8 +158,17 @@ private val controls = listOf(
 
 @Composable
 private fun <T> ActionGrid(items: List<Triple<T, Symbol, Int>>, enabled: (T) -> Boolean, act: (T) -> Unit) {
-    val cols = if (LocalDensity.current.fontScale > 1.2f ||
-        compact(370.dp)) 2 else 4
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val width = LocalWindowInfo.current.containerSize.width
+    val cellWidth = with(LocalDensity.current) {
+        // Two 20dp margins, three gaps and each tile's horizontal padding.
+        (minOf(600.dp, width.toDp()) - 40.dp - 30.dp) / 4 - 6.dp
+    }
+    val labels = items.map { stringResource(it.third) }
+    val availablePx = with(LocalDensity.current) { cellWidth.toPx() }
+    val cols = if (LocalDensity.current.fontScale > 1.2f || compact(370.dp) ||
+        labels.any { measurer.measure(it, style, softWrap = false).size.width > availablePx }) 2 else 4
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(cols).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {

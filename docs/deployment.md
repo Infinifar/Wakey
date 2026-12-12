@@ -43,6 +43,17 @@ curl --fail http://127.0.0.1:8787/healthz
 
 默认镜像以 `65532:65532` 运行。若由 root 管理，请给该 UID 只读配置和令牌的权限，保留 Compose 默认用户。镜像没有内置令牌、端口映射或 TLS 服务。
 
+## ARM64 与 AMD64
+
+Dockerfile 使用 BuildKit 的构建机架构编译，按目标架构选用 Rust musl 标准库和内置链接器。镜像只包含静态桥接程序，保留非特权用户、HTTP 与 stdio MCP 两种入口。执行下列命令之一在本地生成相应架构镜像。未设置平台的 Compose 默认按宿主机构建。
+
+```sh
+docker buildx build --load --platform linux/arm64 -t wakey:local -f deploy/docker/Dockerfile .
+docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docker/Dockerfile .
+```
+
+若使用预构建离线包，可执行 `docker load -i Wakey-0.3.0-docker-linux-arm64.tar.gz` 和 `docker tag wakey:0.3.0-arm64 wakey:local`，AMD64 将两个命令中的 `arm64` 换成 `amd64`。完成设备清单与令牌设置后执行 `docker compose up -d --no-build`。不需要同时加载两个架构。
+
 <a id="desktop"></a>
 ## 电脑端
 
@@ -67,6 +78,8 @@ notepad.exe devices.json
 若通过任务计划程序登录时启动，需将「起始于」设为配置目录，运行账户需可读这两个文件。
 
 ### Linux 与 macOS
+
+Linux 预编译包内的 `bin/` 含桥接与可选的电脑控制代理，支持 ARM64 和 AMD64。需要桌面界面时参见 [Omarchy 4.6 安装说明](omarchy.md)。macOS 预编译包为 ARM64（Apple Silicon），可在本机从源码构建。远程控制需另行[配对并授权](control.md)。
 
 ```sh
 ./target/release/wakey-bridge
