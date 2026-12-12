@@ -27,7 +27,7 @@ Makefile 打包已经编译好的程序。CPU 架构、ABI 和 SDK 必须一致�
 将 IPK 复制到路由器的 `/tmp`。以管理员在路由器执行安装，确认已生成专用的 `wakey` 用户和组。生成令牌需要 `openssl` 命令，也可以在可信电脑上生成后安全传入。已有密钥时不要覆盖。
 
 ```sh
-opkg install /tmp/wakey_0.1.0-r1_x86_64.ipk
+opkg install /tmp/wakey_0.2.0-r1_x86_64.ipk
 umask 077
 openssl rand -hex 32 > /etc/wakey.token
 chown root:wakey /etc/wakey.token
@@ -52,3 +52,7 @@ logread -e wakey
 启用后，procd 将 UCI 设备列表写入 `/var/run/wakey.json`，以 `wakey` 身份运行桥接。若配置了重复 ID 或非法地址，程序会拒绝启动。令牌变更后需要重启服务。LuCI 不展示令牌。固件升级备份可能包含 `/etc/wakey.token`，请保护备份。
 
 按[HTTPS 配置](../../docs/deployment.md#https-和手机配置)在路由器本机部署反向代理，避免占用 LuCI 的管理端口。可以为桥接选择独立域名和独立 TLS 端口。
+
+## 可选的局域网发现
+
+LuCI 中填写对手机可用的 HTTPS 地址和可信接口（通常为 `br-lan`），或在 UCI 的 `config bridge 'main'` 段设置 `option public_url 'https://wake.home.arpa'` 和 `option discovery_interface 'br-lan'`。保存后重启服务。地址留空即关闭。详情见[发现协议](../../docs/deployment.md#discovery)。OpenWrt 默认构建不包含 MCP。

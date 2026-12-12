@@ -1,9 +1,13 @@
 services:
   bridge:
+    image: wakey:local
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile
     network_mode: host
+    environment:
+      WAKEY_PUBLIC_URL: "${WAKEY_PUBLIC_URL:-}"
+      WAKEY_DISCOVERY_INTERFACE: "${WAKEY_DISCOVERY_INTERFACE:-}"
     restart: unless-stopped
     read_only: true
     user: "${WAKEY_UID:-65532}:${WAKEY_GID:-65532}"

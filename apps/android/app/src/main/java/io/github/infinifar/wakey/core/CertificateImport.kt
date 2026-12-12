@@ -1,4 +1,5 @@
-package io.github.infinifar.wakey
+package io.github.infinifar.wakey.core
+import io.github.infinifar.wakey.R
 
 import android.content.ContentResolver
 import android.net.Uri
@@ -28,18 +29,18 @@ fun certificateKey(): SecretKey {
 }
 
 private fun ContentResolver.readCertificate(uri: Uri): ByteArray {
-    require(uri.scheme == ContentResolver.SCHEME_CONTENT) { "请从系统文件选择器导入证书" }
-    val stream = openInputStream(uri) ?: throw TlsConfigError("无法读取证书文件")
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT) throw TlsConfigError(R.string.bad_file)
+    val stream = openInputStream(uri) ?: throw TlsConfigError(R.string.bad_file)
     return stream.use {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
             val size = it.read(buffer)
             if (size < 0) break
-            require(output.size() + size <= MAX_BYTES) { "证书文件不能超过 512 KiB" }
+            if (output.size() + size > MAX_BYTES) throw TlsConfigError(R.string.bad_file)
             output.write(buffer, 0, size)
         }
-        require(output.size() > 0) { "证书文件为空" }
+        if (output.size() == 0) throw TlsConfigError(R.string.bad_file)
         output.toByteArray()
     }
 }

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "wakey": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i", "--network", "host",
+        "--read-only", "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges:true",
+        "--user", "1000:1000",
+        "--mount", "type=bind,src=/absolute/path/to/devices.json,dst=/etc/wakey/devices.json,readonly",
+        "wakey:local", "mcp"
+      ]
+    }
+  }
+}

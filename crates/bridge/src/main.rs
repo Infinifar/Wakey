@@ -1,5 +1,8 @@
 //! HTTP-to-WoL bridge. Bind to loopback behind a TLS reverse proxy.
 mod config;
+mod discovery;
+#[cfg(feature = "mcp")]
+mod mcp;
 
 use std::{
     env, fs,
@@ -68,6 +71,11 @@ async fn wake(
         return Err(WakeError::Unauthorized);
     }
     let device = config.devices.get(&id).ok_or(WakeError::UnknownDevice)?;
+    wake_device(device).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn wake_device(device: &config::Device) -> Result<(), WakeError> {
     // Serialize only sends to this device. Failed sends do not start a cooldown.
     let mut last = device.last_sent.lock().await;
     if last.is_some_and(|when| when.elapsed() < COOLDOWN) {
@@ -75,7 +83,7 @@ async fn wake(
     }
     send(device).await.map_err(WakeError::Send)?;
     *last = Some(Instant::now());
-    Ok(StatusCode::NO_CONTENT)
+    Ok(())
 }
 
 fn router(config: Config) -> Router {
@@ -92,10 +100,16 @@ fn read_setting(key: &str, default: &str) -> Result<String> {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
-    let config = Config::parse(
-        &read_setting("WAKEY_DEVICES", "devices.json")?,
-        &read_setting("WAKEY_TOKEN_FILE", "bridge.token")?,
-    )?;
+    let devices = read_setting("WAKEY_DEVICES", "devices.json")?;
+    let mut args = env::args().skip(1);
+    if let Some(command) = args.next() {
+        #[cfg(feature = "mcp")]
+        if command == "mcp" && args.next().is_none() {
+            return mcp::serve(Config::parse_devices(&devices)?).await;
+        }
+        anyhow::bail!("unsupported command: {command}");
+    }
+    let config = Config::parse(&devices, &read_setting("WAKEY_TOKEN_FILE", "bridge.token")?)?;
     let address: SocketAddr = env::var("WAKEY_LISTEN")
         .unwrap_or_else(|_| "127.0.0.1:8787".into())
         .parse()
@@ -108,6 +122,7 @@ async fn main() -> Result<()> {
         listener.local_addr()?,
         config.devices.len()
     );
+    let _announcer = discovery::start(&config).context("cannot configure DNS-SD")?;
     axum::serve(listener, router(config)).await?;
     Ok(())
 }

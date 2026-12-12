@@ -10,6 +10,13 @@ return view.extend({
         var enabled = bridge.option(form.Flag, 'enabled', _('Enable'));
         enabled.rmempty = false;
 
+        var origin = bridge.option(form.Value, 'public_url', _('Advertised HTTPS URL'),
+            _('Leave empty to disable LAN discovery. Device IDs are visible to this network.'));
+        origin.placeholder = 'https://wake.example.com';
+        var nic = bridge.option(form.Value, 'discovery_interface', _('Trusted LAN interface'));
+        nic.default = 'br-lan';
+        nic.depends({ public_url: /.+/ });
+
         var devices = map.section(form.GridSection, 'device', _('Devices'));
         devices.addremove = true;
         devices.anonymous = true;

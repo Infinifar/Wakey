@@ -1,4 +1,5 @@
-package io.github.infinifar.wakey
+package io.github.infinifar.wakey.core
+import io.github.infinifar.wakey.R
 
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -22,9 +23,9 @@ import javax.net.ssl.X509TrustManager
 /** Both fields hold only versioned AES-GCM ciphertext, never a URI or password. */
 data class StoredTls(val client: String? = null, val ca: String? = null)
 
-class TlsConfigError(message: String) : Exception(message)
+class TlsConfigError(val label: Int) : Exception()
 
-private inline fun <T> checked(message: String, operation: () -> T): T = try {
+private inline fun <T> checked(message: Int, operation: () -> T): T = try {
     operation()
 } catch (_: Exception) {
     // Providers may include file names, aliases or other sensitive details in errors.
@@ -93,7 +94,7 @@ class BridgeTls(private val key: () -> SecretKey) {
     }
 
     private fun encrypt(device: Device, purpose: String, bytes: ByteArray): String =
-        checked("无法加密证书，请检查设备密钥库") {
+        checked(R.string.tls_failed) {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, key())
             require(cipher.iv.size == 12)
@@ -102,7 +103,7 @@ class BridgeTls(private val key: () -> SecretKey) {
         }
 
     private fun decrypt(device: Device, purpose: String, blob: String): ByteArray =
-        checked("证书无法解密，请为当前地址重新导入") {
+        checked(R.string.cert_required) {
             require(blob.startsWith("v1."))
             val packed = Base64.getDecoder().decode(blob.substring(3))
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -135,7 +136,7 @@ class BridgeTls(private val key: () -> SecretKey) {
         val managers = files.client?.let {
             val bytes = decrypt(device, "client", it)
             try {
-                checked("请检查客户端证书、私钥、有效期和证书密码") {
+                checked(R.string.bad_client) {
                     val input = DataInputStream(bytes.inputStream())
                     val password = input.readUTF().toCharArray()
                     val identity = input.readBytes()
@@ -152,9 +153,9 @@ class BridgeTls(private val key: () -> SecretKey) {
         }
         val extra = files.ca?.let {
             val bytes = decrypt(device, "ca", it)
-            checked("请检查私有 CA 的格式和有效期") { privateCa(bytes) }
+            checked(R.string.bad_ca) { privateCa(bytes) }
         }
-        return checked("无法初始化 TLS，请检查证书配置") {
+        return checked(R.string.tls_failed) {
             val system = trust(null)
             val verifier = if (extra == null) system else AdditionalCa(system, extra)
             SSLContext.getInstance("TLS").apply {

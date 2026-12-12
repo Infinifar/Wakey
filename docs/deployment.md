@@ -117,3 +117,19 @@ printf 'Authorization: Bearer %s\n' "$(cat bridge.token)" | \
 | 502 | `send_failed` | 检查主机路由、网络权限和 UDP 目的地址 |
 
 `204` 无法证明目标机开机。健康检查只说明桥接进程可响应。
+
+<a id="discovery"></a>
+## 局域网自动发现
+
+桥接公告默认关闭。请先配置手机能访问、证书校验可通过的 HTTPS 反向代理，再将以下设置添加到 Docker Compose 的 `.env`。电脑端可设置同名环境变量并重启进程。网卡名应与运行服务的宿主机一致。
+
+```dotenv
+WAKEY_PUBLIC_URL=https://wake.home.arpa:8443
+WAKEY_DISCOVERY_INTERFACE=eth0
+```
+
+执行 `docker compose up -d --build`。`WAKEY_PUBLIC_URL` 只接受 HTTPS 源地址，不能包含路径、凭据、查询或片段。在选定的可信局域网接口上，每个设备发布一条 `_wakey._tcp.local.` 记录。TXT 含 `v=1`、`origin` 与 `id`。同一网络中的其他成员可以看到地址和设备 ID。只在可信网段启用，切勿选择 WAN。清空 URL 后重建容器即可停用。MCP 进程不发布公告。
+
+手机也会查找 `_workstation._tcp.` 和 `_smb._tcp.`。仅在服务提供合法的 `mac` TXT 字段或工作站名称含 `[MAC]` 后缀时填充 MAC。手动确认目标网卡以及广播地址。mDNS 通常不跨 VLAN，访客隔离、多播过滤、休眠和未发布服务都会导致列表不完整。保留手动录入入口。
+
+Docker 也支持独立的 [MCP stdio 入口](mcp.md)。

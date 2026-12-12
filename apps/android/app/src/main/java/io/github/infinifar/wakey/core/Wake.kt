@@ -1,4 +1,5 @@
-package io.github.infinifar.wakey
+package io.github.infinifar.wakey.core
+import io.github.infinifar.wakey.R
 
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -7,12 +8,14 @@ import java.net.URI
 import javax.net.ssl.HttpsURLConnection
 
 sealed interface Route {
-    data class Local(val mac: String, val broadcast: String, val port: Int) : Route
+    data class Local(val mac: String, val broadcast: String, val port: Int, val host: String = "") : Route
     data class Bridge(
         val origin: String,
         val deviceId: String,
         val tls: StoredTls = StoredTls(),
-        val certificateOnly: Boolean = false
+        val certificateOnly: Boolean = false,
+        val needsClient: Boolean = false,
+        val needsCa: Boolean = false
     ) : Route
 }
 
@@ -22,57 +25,69 @@ private val macPattern = Regex("[0-9a-fA-F]{2}([:-])[0-9a-fA-F]{2}(?:\\1[0-9a-fA
 private val idPattern = Regex("[A-Za-z0-9_-]{1,48}")
 val tokenPattern = Regex("[0-9a-fA-F]{64}")
 
+class InputError(val label: Int) : IllegalArgumentException()
+
+private inline fun ensureInput(valid: Boolean, message: () -> Int) {
+    if (!valid) throw InputError(message())
+}
+
 fun magicPacket(mac: String): ByteArray {
-    require(macPattern.matches(mac)) { "请输入完整的 MAC 地址" }
+    ensureInput(macPattern.matches(mac)) { R.string.bad_mac }
     val bytes = mac.split(':', '-').map { it.toInt(16).toByte() }
-    require(bytes.any { it.toInt() != 0 } && bytes.first().toInt() and 1 == 0) {
-        "请使用目标网卡的单播 MAC 地址"
+    ensureInput(bytes.any { it.toInt() != 0 } && bytes.first().toInt() and 1 == 0) {
+        R.string.bad_mac
     }
     return ByteArray(102) { if (it < 6) 0xff.toByte() else bytes[(it - 6) % 6] }
 }
 
 private fun ipv4(value: String): InetAddress {
     val octets = value.split('.').map { it.toIntOrNull() }
-    require(octets.size == 4 && octets.all { it != null && it in 0..255 } &&
-        octets.joinToString(".") == value) { "请填写 IPv4 广播地址" }
+    ensureInput(octets.size == 4 && octets.all { it != null && it in 0..255 } &&
+        octets.joinToString(".") == value) { R.string.bad_ip }
     val address = InetAddress.getByAddress(octets.map { requireNotNull(it).toByte() }.toByteArray())
-    require(!address.isAnyLocalAddress && !address.isMulticastAddress) { "请填写有效的广播地址" }
+    ensureInput(!address.isAnyLocalAddress && !address.isMulticastAddress) { R.string.bad_ip }
     return address
 }
 
 fun Route.Bridge.endpoint(): URI {
-    require(idPattern.matches(deviceId)) { "设备 ID 需为 1–48 位英文字母、数字、下划线或短横线" }
+    ensureInput(idPattern.matches(deviceId)) { R.string.bad_id }
     val uri = runCatching { URI(origin) }.getOrNull()
-    require(uri != null && uri.scheme == "https" && uri.host != null &&
+    if (uri == null) throw InputError(R.string.bad_origin)
+    ensureInput(uri.scheme == "https" && uri.host != null &&
         uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
         uri.rawPath in listOf("", "/") && (uri.port == -1 || uri.port in 1..65535)) {
-        "请输入 HTTPS 地址，只包含主机名和可选端口"
+        R.string.bad_origin
     }
     return uri.resolve("/v1/devices/$deviceId/wake")
 }
 
-fun Device.validate() {
-    require(name.isNotBlank() && name.length <= 48) { "设备名称需为 1–48 个字符" }
+fun Device.validate(allowIncomplete: Boolean = false) {
+    ensureInput(name.isNotBlank() && name.length <= 48) { R.string.bad_name }
     when (route) {
         is Route.Local -> {
             magicPacket(route.mac)
             ipv4(route.broadcast)
-            require(route.port in 1..65535) { "端口需为 1–65535" }
+            if (route.host.isNotBlank()) {
+                ensureInput(!ipv4(route.host).isLoopbackAddress && route.host != "255.255.255.255") { R.string.bad_ip }
+            }
+            ensureInput(route.port in 1..65535) { R.string.bad_ip }
         }
         is Route.Bridge -> {
             route.endpoint()
-            require(!route.certificateOnly || route.tls.client != null) { "仅证书模式需要客户端证书" }
+            ensureInput(allowIncomplete || (
+                (!(route.certificateOnly || route.needsClient) || route.tls.client != null) &&
+                    (!route.needsCa || route.tls.ca != null))) { R.string.cert_required }
         }
     }
 }
 
-enum class SendResult(val message: String) {
-    SENT("已发送唤醒包，请稍后确认电脑是否开机"),
-    DENIED("令牌无效，请重新输入"),
-    PROXY_AUTH("请检查反向代理是否已为通过验证的客户端配置桥接令牌"),
-    MISSING("未找到设备，请检查桥接地址和设备 ID"),
-    WAIT("请求过于频繁，请稍后重试"),
-    FAILED("发送失败，请检查网络和桥接配置")
+enum class SendResult(val message: Int) {
+    SENT(R.string.sent),
+    DENIED(R.string.denied),
+    PROXY_AUTH(R.string.proxy_hint),
+    MISSING(R.string.missing),
+    WAIT(R.string.wait_retry),
+    FAILED(R.string.failed)
 }
 
 // Called on Dispatchers.IO. Never forward the token across a redirect.

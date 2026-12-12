@@ -1,4 +1,5 @@
 package io.github.infinifar.wakey
+import io.github.infinifar.wakey.core.*
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

@@ -31,6 +31,13 @@ impl Config {
             token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()),
             "token file must contain 64 hex digits"
         );
+        Ok(Self {
+            devices: Self::parse_devices(devices)?,
+            authorization: format!("Bearer {token}"),
+        })
+    }
+
+    pub fn parse_devices(devices: &str) -> Result<BTreeMap<String, Device>> {
         let entries: Vec<Entry> = serde_json::from_str(devices).context("invalid device list")?;
         ensure!(!entries.is_empty(), "configure at least one device");
         let mut devices = BTreeMap::new();
@@ -64,9 +71,6 @@ impl Config {
                 },
             );
         }
-        Ok(Self {
-            devices,
-            authorization: format!("Bearer {token}"),
-        })
+        Ok(devices)
     }
 }

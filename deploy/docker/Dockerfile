@@ -2,7 +2,7 @@ FROM rust:1.91.1-slim-bookworm AS build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ crates/
-RUN cargo build --release --locked -p wakey-bridge
+RUN cargo build --release --locked -p wakey-bridge --features mcp
 
 FROM debian:bookworm-slim
 COPY --from=build /src/target/release/wakey-bridge /usr/local/bin/
