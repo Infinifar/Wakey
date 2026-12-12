@@ -1,0 +1,119 @@
+# 桥接部署与接口
+
+先确定一台常在线、能向目标电脑所在网段广播的主机。Docker 和电脑版使用同一份配置。路由器用户可直接查看 [OpenWrt 指南](../deploy/openwrt/README.md)。
+
+## 准备设备和令牌
+
+在仓库根目录操作。以下命令用于首次配置，已有文件时请先备份，令牌更换后需更新手机端或代理端的令牌。
+
+```sh
+umask 077
+cp devices.example.json devices.json
+openssl rand -hex 32 > bridge.token
+```
+
+编辑 `devices.json`。每个 ID 需唯一，允许 1–48 个英文字母、数字、下划线或短横线。`destination` 是桥接主机向局域网发包的 IPv4 地址和端口。示例地址用于 `192.168.1.0/24`，请按实际子网替换。
+
+```json
+[
+  {"id": "desk", "mac": "02:AB:CD:EF:01:23", "destination": "192.168.1.255:9"}
+]
+```
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `WAKEY_LISTEN` | `127.0.0.1:8787` | HTTP 监听地址，建议保持回环 |
+| `WAKEY_DEVICES` | `devices.json` | JSON 数组文件，至少一个设备 |
+| `WAKEY_TOKEN_FILE` | `bridge.token` | 内容为 32 个随机字节的十六进制文本，长度 64，区分大小写 |
+
+令牌不能放入 URL、镜像或版本库。配置变更后要重启服务。Docker 使用单文件绑定挂载，替换文件后用 `docker compose up -d --force-recreate` 重新创建容器。
+
+<a id="docker"></a>
+## Linux Docker
+
+使用原生 Linux Docker Engine 的 host 网络访问实际广播域。Docker Desktop 或 rootless 网络可能无法广播到物理局域网，遇到这种情况可使用原生程序。下列命令按普通用户拥有配置文件的场景设置容器 UID 和 GID。
+
+```sh
+printf 'WAKEY_UID=%s\nWAKEY_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+docker compose config -q
+docker compose up -d --build
+docker compose logs bridge
+curl --fail http://127.0.0.1:8787/healthz
+```
+
+默认镜像以 `65532:65532` 运行。若由 root 管理，请给该 UID 只读配置和令牌的权限，保留 Compose 默认用户。镜像没有内置令牌、端口映射或 TLS 服务。
+
+<a id="desktop"></a>
+## 电脑端
+
+桥接端为命令行常驻程序。直接使用预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
+
+### Windows 10/11 x64
+
+以下命令在仓库根目录的 PowerShell 中执行。生成令牌后请限制文件访问权限，手动编辑设备信息再启动。使用已编译的独立程序时将最后一行改成 `.\wakey-bridge.exe`。
+
+```powershell
+Copy-Item devices.example.json devices.json
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$token = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+Set-Content -Path bridge.token -Value $token -Encoding ASCII
+notepad.exe devices.json
+.\target\release\wakey-bridge.exe
+```
+
+若通过任务计划程序登录时启动，需将「起始于」设为配置目录，运行账户需可读这两个文件。
+
+### Linux 与 macOS
+
+```sh
+./target/release/wakey-bridge
+```
+
+Linux 也可按当前用户安装 systemd 服务。以下命令假设已完成本地构建和首次配置。
+
+```sh
+install -Dm755 target/release/wakey-bridge ~/.local/bin/wakey-bridge
+install -Dm600 devices.json ~/.config/wakey/devices.json
+install -Dm600 bridge.token ~/.config/wakey/bridge.token
+install -Dm644 deploy/desktop/wakey.service ~/.config/systemd/user/wakey.service
+systemctl --user daemon-reload
+systemctl --user enable --now wakey
+```
+
+用户服务随用户会话启动，注销后可能停止。常开主机还需关闭自动睡眠。
+
+## HTTPS 和手机配置
+
+启用双向认证时请先阅读 [Android mTLS 配置](mtls.md)。下列步骤用于常规 HTTPS 令牌模式。
+
+1. 在桥接主机运行 Caddy 或等效反向代理，参考 [Caddy 配置](../deploy/docker/Caddyfile.example)。将域名换成自己控制且手机能解析的域名，使用设备信任的证书。优先限制在 VPN 内访问。设置入口的访问频率限制，避免记录 `Authorization` 请求头。
+2. 在手机「添加设备 → 桥接」中输入名称、`https://wake.example.com` 和 `desk`。地址允许指定端口，不带路径、查询参数或用户信息。
+3. 点击「唤醒」，首次按提示粘贴 `bridge.token` 中的令牌。令牌失效时重新输入。清空进程后需再次输入。
+
+## HTTP v1
+
+| 请求 | 权限 | 成功 |
+| --- | --- | --- |
+| `GET /healthz` | 无 | `200`，纯文本 `ok` |
+| `POST /v1/devices/{id}/wake` | `Authorization: Bearer <64 hex digits>` | `204`，无响应体 |
+
+POST 不需要请求体。只向本地配置中的固定目标发一个 102 字节的包。下列测试会向配置的真实网段发送唤醒请求，请仅在自己的设备上运行。
+
+```sh
+printf 'Authorization: Bearer %s\n' "$(cat bridge.token)" | \
+  curl -i -X POST -H @- http://127.0.0.1:8787/v1/devices/desk/wake
+```
+
+业务错误返回 JSON，例如 `{"error":"unknown_device"}`。
+
+| HTTP | 错误码 | 处理 |
+| --- | --- | --- |
+| 401 | `unauthorized` | 检查令牌、请求头和代理转发配置 |
+| 404 | `unknown_device` | 检查 ID 及大小写 |
+| 429 | `cooldown` | 同一设备成功发包后需等待 3 秒 |
+| 502 | `send_failed` | 检查主机路由、网络权限和 UDP 目的地址 |
+
+`204` 无法证明目标机开机。健康检查只说明桥接进程可响应。

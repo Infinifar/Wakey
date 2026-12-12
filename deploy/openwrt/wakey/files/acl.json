@@ -1,0 +1,7 @@
+{
+  "luci-app-wakey": {
+    "description": "Manage Wakey devices",
+    "read": { "uci": ["wakey"] },
+    "write": { "uci": ["wakey"] }
+  }
+}

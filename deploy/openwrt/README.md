@@ -1,0 +1,54 @@
+# OpenWrt 与 LuCI
+
+一个 `wakey` 包包含原生 Rust 程序、procd 启动脚本、UCI 配置、LuCI 表单和 rpcd 权限。无 LuCI 时可以直接使用 UCI。默认禁用服务，不添加防火墙规则，不在 WAN 监听。以下打包流程以 OpenWrt 24.10.4 x86/64 SDK 为例。
+
+## 制作 IPK
+
+在 Linux 安装 OpenWrt SDK 所需的构建工具，解压与固件匹配的 SDK。从仓库根目录执行，确保 SDK 中没有同名的本地定制包。
+
+```sh
+umask 022
+SDK=/path/to/openwrt-sdk
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --locked -p wakey-bridge --target x86_64-unknown-linux-musl
+cp -R deploy/openwrt/wakey "$SDK/package/"
+install -m755 target/x86_64-unknown-linux-musl/release/wakey-bridge \
+  "$SDK/package/wakey/files/wakey-bridge"
+cd "$SDK"
+make defconfig
+make package/wakey/compile V=s
+find bin -name 'wakey*.ipk'
+```
+
+Makefile 打包已经编译好的程序。CPU 架构、ABI 和 SDK 必须一致。ARM 或 MIPS 需要不同的 Rust 目标和工具链，不能使用 x86_64 的 IPK。精简 SDK 可能提示缺少 `jshn` 的构建定义，该包是运行时依赖，在目标路由器上需要可用的 `jshn` 和 `/usr/share/libubox/jshn.sh`。
+
+## 首次启用
+
+将 IPK 复制到路由器的 `/tmp`。以管理员在路由器执行安装，确认已生成专用的 `wakey` 用户和组。生成令牌需要 `openssl` 命令，也可以在可信电脑上生成后安全传入。已有密钥时不要覆盖。
+
+```sh
+opkg install /tmp/wakey_0.1.0-r1_x86_64.ipk
+umask 077
+openssl rand -hex 32 > /etc/wakey.token
+chown root:wakey /etc/wakey.token
+chmod 640 /etc/wakey.token
+/etc/init.d/wakey enable
+```
+
+进入 LuCI 的「服务 → Wakey」，将示例 MAC、广播地址和设备 ID 改为本机网络的值，再启用并保存应用。若菜单尚未出现，重启 rpcd 并重新登录 LuCI。也可直接操作 UCI。
+
+```sh
+uci set wakey.@device[0].id='desk'
+uci set wakey.@device[0].mac='02:AB:CD:EF:01:23'
+uci set wakey.@device[0].broadcast='192.168.1.255'
+uci set wakey.@device[0].port='9'
+uci set wakey.main.enabled='1'
+uci commit wakey
+/etc/init.d/wakey restart
+wget -qO- http://127.0.0.1:8787/healthz
+logread -e wakey
+```
+
+启用后，procd 将 UCI 设备列表写入 `/var/run/wakey.json`，以 `wakey` 身份运行桥接。若配置了重复 ID 或非法地址，程序会拒绝启动。令牌变更后需要重启服务。LuCI 不展示令牌。固件升级备份可能包含 `/etc/wakey.token`，请保护备份。
+
+按[HTTPS 配置](../../docs/deployment.md#https-和手机配置)在路由器本机部署反向代理，避免占用 LuCI 的管理端口。可以为桥接选择独立域名和独立 TLS 端口。

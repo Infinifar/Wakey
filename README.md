@@ -1,0 +1,57 @@
+# Wakey
+
+用 Android 唤醒家里的电脑。手机在同一局域网时可直接发包，出门后可通过家中常开的路由器、NAS 或电脑转发。灵感来自 Wolow，独立实现，采用 [MIT 许可证](LICENSE)。
+
+**当前阶段为 0.1.0 原型。** 已实现设备管理、局域网唤醒和 HTTPS 桥接。Android 支持令牌、mTLS 双向认证及私有 CA。Rust 桥接程序提供 HTTP 接口，由同机反向代理终止 TLS。暂未实现在线检测、远程关机和云端中继。
+
+## 选择唤醒方式
+
+| 使用场景 | 手机配置 | 家中需要运行的组件 |
+| --- | --- | --- |
+| 同一广播域 | 局域网直发，填 MAC、IPv4 广播地址和 UDP 端口 | 无 |
+| Linux NAS 或小主机 | 桥接，填 HTTPS 地址和设备 ID | [Docker Compose](docs/deployment.md#docker) |
+| OpenWrt 路由器 | 同上 | [LuCI 插件和 procd 服务](deploy/openwrt/README.md) |
+| 另一台常开电脑 | 同上 | [Windows、Linux 或 macOS 桥接程序](docs/deployment.md#desktop) |
+
+先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
+
+## 双向 TLS
+
+在「添加设备 → 桥接」中可导入 PKCS#12 客户端证书和可选私有 CA。凭据由 Android Keystore 密钥加密。代理负责校验客户端证书，支持证书加令牌和仅证书两种方式。详见 [Android mTLS 配置](docs/mtls.md) 和 [Caddy 示例](deploy/docker/Caddyfile.mtls.example)。
+
+## 五分钟验证
+
+1. 用 JDK 21、Android SDK 36 和 Build Tools 35.0.0 构建客户端，或用 Android Studio 打开 `apps/android`。最低支持 Android 8.0。
+2. 在手机上选择「添加设备 → 局域网直发」。输入目标网卡的 MAC。如果家庭网络是 `192.168.1.0/24`，广播地址通常是 `192.168.1.255`，默认 UDP 端口为 `9`。
+3. 让电脑进入支持 WoL 的睡眠状态，点击「唤醒」。客户端只报告数据包是否已发送，开机结果需在目标机确认。
+4. 如需异地唤醒，再按[部署指南](docs/deployment.md)配置桥接服务。手机只需记住设备 ID，无需把 MAC 交给外部服务。
+
+```sh
+cd apps/android
+./gradlew testDebugUnitTest assembleDebug
+# 产物位于 app/build/outputs/apk/debug/app-debug.apk
+```
+
+## 本地开发
+
+Rust 1.91 或更新版本，使用仓库内的 `Cargo.lock`。在项目根目录执行以下命令。测试使用本机回环地址，不会广播到局域网。
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --locked
+python3 scripts/smoke.py target/debug/wakey-bridge
+```
+
+| 路径 | 职责 |
+| --- | --- |
+| [apps/android](apps/android) | Kotlin、Jetpack Compose、Material 3 Expressive，设备编辑、保存和唤醒 |
+| [crates/wol](crates/wol) | 无第三方依赖的 MAC 值类型和 Magic Packet 编码 |
+| [crates/bridge](crates/bridge) | Axum、Tokio，配置校验、鉴权、冷却和 UDP 发送 |
+| [deploy/docker](deploy/docker) | 多阶段镜像和 Caddy 示例，根目录提供 Compose |
+| [deploy/openwrt](deploy/openwrt) | OpenWrt SDK 包、UCI、procd、LuCI 和权限配置 |
+| [deploy/desktop](deploy/desktop) | 电脑端常驻服务示例，复用同一 Rust 可执行文件 |
+| [scripts](scripts) | HTTP 到 UDP 的端到端回环测试 |
+
+进一步阅读 [架构与路线图](docs/architecture.md) · [API 和部署](docs/deployment.md) · [OpenWrt 打包](deploy/openwrt/README.md)

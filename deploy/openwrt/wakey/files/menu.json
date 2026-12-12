@@ -1,0 +1,8 @@
+{
+  "admin/services/wakey": {
+    "title": "Wakey",
+    "order": 90,
+    "action": { "type": "view", "path": "wakey" },
+    "depends": { "acl": ["luci-app-wakey"] }
+  }
+}

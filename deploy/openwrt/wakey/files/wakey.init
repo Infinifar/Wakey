@@ -1,0 +1,55 @@
+#!/bin/sh /etc/rc.common
+
+USE_PROCD=1
+START=95
+STOP=10
+
+. /usr/share/libubox/jshn.sh
+
+write_device() {
+	local id mac broadcast port
+	config_get id "$1" id
+	config_get mac "$1" mac
+	config_get broadcast "$1" broadcast
+	config_get port "$1" port 9
+	[ "$first" = 1 ] || printf ','
+	first=0
+	json_init
+	json_add_string id "$id"
+	json_add_string mac "$mac"
+	json_add_string destination "$broadcast:$port"
+	json_dump
+}
+
+start_service() {
+	local enabled first=1 tmp
+	config_load wakey
+	config_get_bool enabled main enabled 0
+	[ "$enabled" = 1 ] || return 0
+	[ -s /etc/wakey.token ] || {
+		logger -t wakey 'Configure /etc/wakey.token before enabling'
+		return 1
+	}
+
+	tmp=$(mktemp /var/run/wakey.XXXXXX) || return 1
+	{
+		printf '['
+		config_foreach write_device device
+		printf ']\n'
+	} > "$tmp"
+	chgrp wakey "$tmp" && chmod 640 "$tmp" && mv "$tmp" /var/run/wakey.json || return 1
+
+	procd_open_instance
+	procd_set_param command /usr/bin/wakey-bridge
+	procd_set_param user wakey
+	procd_set_param group wakey
+	procd_set_param env WAKEY_TOKEN_FILE=/etc/wakey.token WAKEY_DEVICES=/var/run/wakey.json
+	procd_set_param file /var/run/wakey.json /etc/wakey.token
+	procd_set_param respawn 3600 5 3
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+service_triggers() {
+	procd_add_reload_trigger wakey
+}

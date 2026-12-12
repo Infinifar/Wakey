@@ -1,0 +1,14 @@
+[Unit]
+Description=Wakey Wake-on-LAN bridge
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/wakey-bridge
+WorkingDirectory=%h/.config/wakey
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

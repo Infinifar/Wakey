@@ -1,0 +1,16 @@
+# Caddy 2.10+. This CA issues client certificates, not the website certificate.
+wake.example.com {
+	tls {
+		client_auth {
+			mode require_and_verify
+			trust_pool file {
+				pem_file /etc/caddy/wakey-client-ca.pem
+			}
+		}
+	}
+
+	reverse_proxy 127.0.0.1:8787 {
+		# For certificate-only clients, set the environment variable and uncomment this line.
+		# header_up Authorization "Bearer {env.WAKEY_BRIDGE_TOKEN}"
+	}
+}

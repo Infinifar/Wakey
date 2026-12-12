@@ -1,0 +1,15 @@
+services:
+  bridge:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    user: "${WAKEY_UID:-65532}:${WAKEY_GID:-65532}"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./devices.json:/etc/wakey/devices.json:ro
+      - ./bridge.token:/etc/wakey/bridge.token:ro
