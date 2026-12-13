@@ -43,6 +43,8 @@
     <string name="host_needed">Introduce la IP del equipo para comprobarlo.</string>
     <string name="bridge_status">Estado del puente</string>
     <string name="status_hint">El equipo puede bloquear la prueba. El envío no confirma el arranque.</string>
+    <string name="dynamic_icon">Usar colores del sistema en el icono</string>
+    <string name="icon_failed">No se pudo cambiar el icono de la aplicación.</string>
     <string name="settings">Ajustes</string>
     <string name="backup">Guardar copia</string>
     <string name="restore">Restaurar</string>

@@ -43,6 +43,8 @@
     <string name="host_needed">请先编辑设备，填写用于检测的 IP。</string>
     <string name="bridge_status">桥接状态</string>
     <string name="status_hint">设备可能屏蔽检测。已发包不代表已开机。</string>
+    <string name="dynamic_icon">图标跟随系统配色</string>
+    <string name="icon_failed">无法切换应用图标。</string>
     <string name="settings">设置</string>
     <string name="backup">备份设置</string>
     <string name="restore">恢复设置</string>

@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.infinifar.wakey.core.*
 import io.github.infinifar.wakey.settings.Backup
+import io.github.infinifar.wakey.settings.dynamicIconEnabled
+import io.github.infinifar.wakey.settings.selectLauncherIcon
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -18,6 +20,8 @@ class Devices(app: Application) : AndroidViewModel(app) {
     private val controlKeys = mutableMapOf<String, String>()
     private val tls = BridgeTls(::certificateKey)
 
+    var dynamicIcon by mutableStateOf(app.dynamicIconEnabled())
+        private set
     var devices by mutableStateOf<List<Device>>(emptyList())
         private set
     var current by mutableStateOf<Device?>(null)
@@ -59,10 +63,19 @@ class Devices(app: Application) : AndroidViewModel(app) {
 
     fun select(device: Device) = update(devices, device)
 
+    fun changeIcon(dynamic: Boolean) {
+        if (dynamic == dynamicIcon) return
+        val app = getApplication<Application>()
+        runCatching { app.selectLauncherIcon(dynamic) }
+            .onFailure { message = R.string.icon_failed }
+        dynamicIcon = app.dynamicIconEnabled()
+    }
+
     fun restore(backup: Backup) {
         // New keys keep imports isolated from all existing tokens and encrypted identities.
         update(devices + backup.devices, backup.devices.getOrNull(backup.selected) ?: current)
         message = R.string.restored
+        backup.dynamicIcon?.let(::changeIcon)
     }
 
     private fun update(next: List<Device>, selected: Device?) {

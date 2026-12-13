@@ -43,6 +43,8 @@
     <string name="host_needed">請先編輯裝置並填入 IP。</string>
     <string name="bridge_status">橋接狀態</string>
     <string name="status_hint">裝置可能封鎖檢查。已傳送封包不代表已開機。</string>
+    <string name="dynamic_icon">圖示跟隨系統配色</string>
+    <string name="icon_failed">無法切換應用程式圖示。</string>
     <string name="settings">設定</string>
     <string name="backup">備份設定</string>
     <string name="restore">還原設定</string>

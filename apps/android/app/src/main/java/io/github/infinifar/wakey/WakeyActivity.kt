@@ -28,7 +28,7 @@ import io.github.infinifar.wakey.settings.*
 import io.github.infinifar.wakey.ui.*
 import kotlinx.coroutines.*
 
-class MainActivity : ComponentActivity() {
+class WakeyActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.localized())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +49,7 @@ internal fun WakeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun App(activity: MainActivity, model: Devices = viewModel()) {
+private fun App(activity: WakeyActivity, model: Devices = viewModel()) {
     val network = networkInfo()
     var panel by rememberSaveable { mutableStateOf<Action?>(null) }
     var power by remember { mutableStateOf<Power?>(null) }
@@ -97,7 +97,7 @@ private fun App(activity: MainActivity, model: Devices = viewModel()) {
         }
     }
     Dashboard(model.current, if (resolving) R.string.checking else model.status,
-        model.busy || resolving, network, { power = it }, ::act)
+        model.busy || resolving, network, { power = it }, ::act, model.dynamicIcon)
     power?.let { action ->
         model.current?.let { device ->
             PowerPrompt(device, action, model.needsToken(device), model.needsControlKey(device),

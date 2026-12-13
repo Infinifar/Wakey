@@ -13,11 +13,22 @@
         android:fullBackupContent="@xml/backup_rules"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".WakeyActivity" android:exported="false" />
+        <activity-alias android:name=".MainActivity" android:exported="true"
+            android:targetActivity=".WakeyActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".DynamicLauncher" android:enabled="false"
+            android:exported="true" android:targetActivity=".WakeyActivity"
+            android:icon="@mipmap/ic_launcher_dynamic"
+            android:roundIcon="@mipmap/ic_launcher_dynamic">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

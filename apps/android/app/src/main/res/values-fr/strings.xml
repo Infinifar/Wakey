@@ -43,6 +43,8 @@
     <string name="host_needed">Ajoutez l’IP pour tester cet appareil.</string>
     <string name="bridge_status">État du relais</string>
     <string name="status_hint">Le test peut être bloqué. L’envoi ne confirme pas le démarrage.</string>
+    <string name="dynamic_icon">Utiliser les couleurs du système pour l’icône</string>
+    <string name="icon_failed">Impossible de modifier l’icône de l’application.</string>
     <string name="settings">Paramètres</string>
     <string name="backup">Sauvegarder</string>
     <string name="restore">Restaurer</string>

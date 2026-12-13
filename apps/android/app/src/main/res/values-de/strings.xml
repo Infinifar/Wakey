@@ -43,6 +43,8 @@
     <string name="host_needed">Zur Prüfung Geräte-IP eintragen.</string>
     <string name="bridge_status">Bridge-Status</string>
     <string name="status_hint">Prüfungen können blockiert sein. Versand bestätigt keinen Start.</string>
+    <string name="dynamic_icon">Systemfarben für das App-Symbol</string>
+    <string name="icon_failed">Das App-Symbol konnte nicht geändert werden.</string>
     <string name="settings">Einstellungen</string>
     <string name="backup">Sichern</string>
     <string name="restore">Wiederherstellen</string>

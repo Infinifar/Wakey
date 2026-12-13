@@ -43,6 +43,8 @@
     <string name="host_needed">먼저 기기 IP를 입력하세요.</string>
     <string name="bridge_status">브리지 상태</string>
     <string name="status_hint">응답이 차단될 수 있습니다. 패킷 전송이 부팅을 보장하지는 않습니다.</string>
+    <string name="dynamic_icon">아이콘에 시스템 색상 사용</string>
+    <string name="icon_failed">앱 아이콘을 변경할 수 없습니다.</string>
     <string name="settings">설정</string>
     <string name="backup">설정 백업</string>
     <string name="restore">설정 복원</string>

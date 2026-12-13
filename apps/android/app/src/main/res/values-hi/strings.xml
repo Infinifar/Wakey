@@ -43,6 +43,8 @@
     <string name="host_needed">जाँच के लिए डिवाइस का IP जोड़ें।</string>
     <string name="bridge_status">ब्रिज की स्थिति</string>
     <string name="status_hint">जाँच अवरुद्ध हो सकती है। पैकेट भेजने से चालू होने की पुष्टि नहीं होती।</string>
+    <string name="dynamic_icon">आइकॉन के लिए सिस्टम के रंग इस्तेमाल करें</string>
+    <string name="icon_failed">ऐप का आइकॉन बदला नहीं जा सका।</string>
     <string name="settings">सेटिंग</string>
     <string name="backup">बैकअप लें</string>
     <string name="restore">सेटिंग बहाल करें</string>

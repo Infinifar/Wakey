@@ -37,10 +37,9 @@ private val flower = GenericShape { size: Size, _ ->
 }
 
 @Composable
-private fun Header(enabled: Boolean, act: (Action) -> Unit) {
+private fun Header(enabled: Boolean, dynamicIcon: Boolean, act: (Action) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.ic_mascot), null, Modifier.size(42.dp).clip(CircleShape)
-            .background(colorResource(R.color.icon_mint)).scale(1.36f))
+        WakeyIcon(dynamicIcon, Modifier.size(42.dp))
         Text("Wakey", Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold,
             fontSize = 25.sp, letterSpacing = (-1).sp)
         listOf(Triple(Action.Settings, Symbol.Settings, R.string.settings),
@@ -238,12 +237,15 @@ private fun NetworkDetails(route: Route?, net: NetworkInfo) {
 }
 
 @Composable
-fun Dashboard(device: Device?, status: Int, busy: Boolean, network: NetworkInfo, onControl: (Power) -> Unit, act: (Action) -> Unit) {
+fun Dashboard(
+    device: Device?, status: Int, busy: Boolean, network: NetworkInfo,
+    onControl: (Power) -> Unit, act: (Action) -> Unit, dynamicIcon: Boolean
+) {
     Scaffold { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Header(!busy, act)
+                Header(!busy, dynamicIcon, act)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { WakeButton(device, busy, status, act) }
                 if (device == null) {
                     OutlinedButton({ act(Action.Add) }, Modifier.align(Alignment.CenterHorizontally)) {

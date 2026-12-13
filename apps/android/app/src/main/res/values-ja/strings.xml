@@ -43,6 +43,8 @@
     <string name="host_needed">確認用の IP を入力してください。</string>
     <string name="bridge_status">ブリッジの状態</string>
     <string name="status_hint">応答が遮断される場合があります。送信後の起動は保証されません。</string>
+    <string name="dynamic_icon">アイコンにシステムの色を使用</string>
+    <string name="icon_failed">アプリアイコンを変更できませんでした。</string>
     <string name="settings">設定</string>
     <string name="backup">設定をバックアップ</string>
     <string name="restore">設定を復元</string>

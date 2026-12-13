@@ -43,6 +43,8 @@
     <string name="host_needed">Inserisci l’IP del dispositivo per il test.</string>
     <string name="bridge_status">Stato del bridge</string>
     <string name="status_hint">Il test può essere bloccato. L’invio non conferma l’avvio.</string>
+    <string name="dynamic_icon">Usa i colori di sistema per l’icona</string>
+    <string name="icon_failed">Impossibile cambiare l’icona dell’app.</string>
     <string name="settings">Impostazioni</string>
     <string name="backup">Crea backup</string>
     <string name="restore">Ripristina</string>

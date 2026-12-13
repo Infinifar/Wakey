@@ -11,11 +11,15 @@ import org.json.JSONObject
 
 private const val LIMIT = 1024 * 1024
 
-data class Backup(val devices: List<Device>, val selected: Int, val language: String) {
+data class Backup(
+    val devices: List<Device>, val selected: Int, val language: String,
+    val dynamicIcon: Boolean? = null
+) {
     fun json(): String = JSONObject().apply {
         put("format", "wakey-settings")
         put("version", 1)
         put("language", language)
+        put("dynamicIcon", dynamicIcon)
         put("selected", selected)
         put("devices", JSONArray(devices.map { it.encode(portable = true) }))
     }.toString(2)
@@ -61,7 +65,9 @@ data class Backup(val devices: List<Device>, val selected: Int, val language: St
             }
             val selected = doc.getInt("selected")
             require(selected in devices.indices || (devices.isEmpty() && selected == -1))
-            return Backup(devices, selected, language)
+            val dynamicIcon = doc.opt("dynamicIcon")
+            require(dynamicIcon == null || dynamicIcon is Boolean)
+            return Backup(devices, selected, language, dynamicIcon)
         }
     }
 }

@@ -34,6 +34,16 @@ class ProfilesTest {
         assertEquals(bridge, bridge.encode().decode())
     }
 
+    @Test fun iconPreferenceRoundTripsAndLegacyBackupsLeaveItUnspecified() {
+        val legacy = Backup(emptyList(), -1, "")
+        assertNull(Backup.parse(legacy.json()).dynamicIcon)
+        for (choice in listOf(true, false)) {
+            assertEquals(choice, Backup.parse(legacy.copy(dynamicIcon = choice).json()).dynamicIcon)
+        }
+        val invalid = JSONObject(legacy.json()).put("dynamicIcon", "false")
+        assertThrows(IllegalArgumentException::class.java) { Backup.parse(invalid.toString()) }
+    }
+
     @Test fun invalidBackupIsRejectedAsAWhole() {
         for ((field, value) in listOf("version" to 3, "selected" to 193, "language" to "no-such-tag")) {
             val obj = JSONObject(Backup(listOf(local), 0, "fr").json()).put(field, value)

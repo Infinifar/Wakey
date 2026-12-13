@@ -43,6 +43,8 @@
     <string name="host_needed">Add the device IP to check its status.</string>
     <string name="bridge_status">Bridge status</string>
     <string name="status_hint">No reply can also mean the device blocks checks. A sent packet does not confirm startup.</string>
+    <string name="dynamic_icon">Use system colors for the icon</string>
+    <string name="icon_failed">Could not change the app icon.</string>
     <string name="settings">Settings</string>
     <string name="backup">Back up settings</string>
     <string name="restore">Restore settings</string>

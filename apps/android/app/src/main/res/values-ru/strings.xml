@@ -43,6 +43,8 @@
     <string name="host_needed">Укажите IP устройства для проверки.</string>
     <string name="bridge_status">Состояние моста</string>
     <string name="status_hint">Проверка может быть заблокирована. Отправка не подтверждает запуск.</string>
+    <string name="dynamic_icon">Системные цвета для значка</string>
+    <string name="icon_failed">Не удалось изменить значок приложения.</string>
     <string name="settings">Настройки</string>
     <string name="backup">Создать копию</string>
     <string name="restore">Восстановить</string>

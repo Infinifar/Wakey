@@ -1,12 +1,25 @@
-<img align="right" src="docs/images/launcher.png" width="88" alt="Wakey 闪电猫图标">
+<p align="center">
+  <a href="docs/images/launcher.png"><img src="docs/images/launcher.png" width="112" height="112" alt="Wakey 蓝色眨眼电源图标"></a>
+</p>
 
-# Wakey
+<h1 align="center">Wakey</h1>
 
-用 Android 唤醒家里的电脑。手机在同一局域网时可直接发包，出门后可通过家中常开的路由器、NAS 或电脑转发。灵感来自 Wolow，独立实现，采用 [MIT 许可证](LICENSE)。
+<p align="center">
+  用 Android 或 Linux 桌面唤醒电脑，远程关机、重启、睡眠或锁屏。
+</p>
+<p align="center">
+  <a href="https://github.com/Infinifar/Wakey/releases/latest">下载最新版</a> ·
+  <a href="docs/android.md">Android 使用指南</a> ·
+  <a href="docs/omarchy.md">Omarchy 4.6 面板</a> ·
+  <a href="docs/deployment.md">部署桥接</a> ·
+  <a href="LICENSE">MIT 许可证</a>
+</p>
 
-**0.3.0 · Android 12–17**　支持局域网发现、直发、跨多个 HTTPS 桥接切换、mTLS 和设置备份。界面有 13 种语言，跟随系统动态配色。Linux、Windows 和 Docker 支持 AMD64 和 ARM64，macOS 支持 Apple Silicon。桌面代理提供按设备授权的远程控制，Docker MCP 可由 Agent 按需启动。
+Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手机可以直接向电脑发送唤醒包。出门后，手机通过 HTTPS 连接家中常开的 Docker 服务、OpenWrt 路由器或电脑，由它在本地网络发包。
 
-[Omarchy 4.6 桌面面板](docs/omarchy.md) · [Android 操作与备份](docs/android.md) · [局域网发现](docs/deployment.md#discovery) · [Agent 接入](docs/mcp.md) · [远程关机、重启、睡眠和锁屏](docs/control.md)
+- **Android 12–17** 支持[局域网发现](docs/deployment.md#discovery)、多桥接分组、[双向 TLS](docs/mtls.md)、设置备份和 13 种语言。蓝色眨眼图标将电源键融入笑脸，可在[设置中切换为系统配色](docs/android.md#图标配色)。
+- **远程控制** 由目标电脑上的 `wakey-agent` 执行。按设备授权，操作前确认目标。首次配置可用模拟模式验证。[配对指南](docs/control.md)
+- **跨平台桥接** 支持 Linux、Windows 和 Docker 的 AMD64 与 ARM64 构建，以及 Apple Silicon 和 [OpenWrt](deploy/openwrt/README.md)。Docker 内置 [MCP 服务](docs/mcp.md)，可供 AI 助手列出和唤醒已配置的设备。
 
 <p>
   <img src="docs/images/home-zh.png" width="270" alt="简体中文深色主题，局域网直发">

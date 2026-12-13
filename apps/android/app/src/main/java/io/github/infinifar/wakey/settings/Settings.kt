@@ -6,15 +6,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.infinifar.wakey.core.Route
 import io.github.infinifar.wakey.data.Devices
+import io.github.infinifar.wakey.ui.WakeyIcon
 import java.util.Locale
 import kotlinx.coroutines.*
 
@@ -42,7 +46,10 @@ fun Settings(activity: Activity, model: Devices, close: () -> Unit) {
     }
     val export = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
         if (uri != null) runFile {
-            val backup = Backup(model.devices, model.devices.indexOfFirst { it == model.current }, activity.language())
+            val backup = Backup(
+                model.devices, model.devices.indexOfFirst { it == model.current },
+                activity.language(), model.dynamicIcon
+            )
             withContext(Dispatchers.IO) { backup.write(activity.contentResolver, uri) }
             feedback = R.string.backup_done
         }
@@ -89,6 +96,17 @@ fun Settings(activity: Activity, model: Devices, close: () -> Unit) {
                 } else {
                     TextButton(onClick = { languageList = true }, enabled = !working) {
                         Text(stringResource(R.string.language) + " · " + titleOf(tag))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(model.dynamicIcon, enabled = !working,
+                            role = Role.Switch, onValueChange = model::changeIcon)
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        WakeyIcon(model.dynamicIcon, Modifier.size(36.dp))
+                        Text(stringResource(R.string.dynamic_icon), Modifier.weight(1f))
+                        Switch(model.dynamicIcon, onCheckedChange = null, enabled = !working)
                     }
                     HorizontalDivider()
                     Text(stringResource(R.string.backup_hint))

@@ -84,7 +84,13 @@ ApplicationWindow {
         spacing: 18
         RowLayout {
             spacing: 12
-            Image { source: logo; Layout.preferredWidth: 38; Layout.preferredHeight: 38; mipmap: true }
+            Image {
+                source: logo
+                Layout.preferredWidth: 38
+                Layout.preferredHeight: 38
+                sourceSize: Qt.size(38 * Screen.devicePixelRatio, 38 * Screen.devicePixelRatio)
+                smooth: true
+            }
             Caption { text: "Wakey"; color: c.bright_foreground; font.pixelSize: 23; font.bold: true }
             Item { Layout.fillWidth: true }
             Rectangle {

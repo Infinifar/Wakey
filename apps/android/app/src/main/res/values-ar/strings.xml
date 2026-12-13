@@ -43,6 +43,8 @@
     <string name="host_needed">أضف عنوان IP للجهاز لفحصه.</string>
     <string name="bridge_status">حالة الجسر</string>
     <string name="status_hint">قد يُحظر الفحص. إرسال الحزمة لا يؤكد التشغيل.</string>
+    <string name="dynamic_icon">استخدام ألوان النظام للأيقونة</string>
+    <string name="icon_failed">تعذر تغيير أيقونة التطبيق.</string>
     <string name="settings">الإعدادات</string>
     <string name="backup">نسخ الإعدادات</string>
     <string name="restore">استعادة الإعدادات</string>
