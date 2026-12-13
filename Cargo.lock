@@ -727,7 +727,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-agent"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -738,7 +738,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-bridge"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -754,7 +754,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-control"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -764,7 +764,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-wol"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "wasi"

@@ -1,5 +1,13 @@
 # Android 使用与维护
 
+## 安装与升级
+
+从 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载文件名以 `-release.apk` 结尾的安装包。Wakey 从 v0.4.0 起使用固定的发布证书签名。
+
+从 v0.3.0 调试版迁移时，请先在应用设置中备份设备，另行保留原始证书文件、密码和令牌。由于签名发生变化，需要卸载调试版再安装正式版，随后恢复设置并重新导入凭据。以后使用同一发布证书签名的新版可直接覆盖升级。
+
+可用 Android SDK 的 `apksigner verify --print-certs Wakey-0.4.0-release.apk` 核对签名。发布证书的 SHA-256 指纹为 `68014ff749ec4b796a2522a358ddc71fe787ce1c500053a4df2663dc600b1cbe`。
+
 ## 添加与切换
 
 - Android 12 至 17（API 31–37）。在相同网络上点击「发现」，应用会监听最多 12 秒的 DNS-SD 公告。点选后核对设备名称、MAC 或 HTTPS 地址再保存。发现结果不自动获得凭据，也不会自动触发唤醒。
