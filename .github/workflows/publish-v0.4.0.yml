@@ -1,0 +1,267 @@
+name: Publish Wakey v0.4.0
+on:
+  push:
+    branches: ['release/wakey-0.4.0']
+permissions:
+  contents: read
+concurrency:
+  group: wakey-release-v0.4.0
+env:
+  WAKEY_SOURCE: 7bcb3de9b7cb3baf3fcb65b76ec1f48a0087e87a
+  WAKEY_TAG: v0.4.0
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.WAKEY_SOURCE }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: ./gradlew --no-daemon :app:assembleRelease
+        working-directory: apps/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-apk
+          path: apps/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+  sign:
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: unsigned-apk
+      - name: Sign the APK with the Wakey release key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD}"
+          keyfile=$(mktemp "$RUNNER_TEMP/wakey-XXXXXX")
+          trap 'rm -f -- "$keyfile"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keyfile"
+          unset ANDROID_KEYSTORE_BASE64
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$keyfile" --ks-type PKCS12 --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --v4-signing-enabled false --out Wakey-0.4.0-release.apk app-release-unsigned.apk
+      - name: Check release identity, signature, package and alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=Wakey-0.4.0-release.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > signer.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 68014ff749ec4b796a2522a358ddc71fe787ce1c500053a4df2663dc600b1cbe' signer.txt
+          grep -Fx 'Number of signers: 1' signer.txt
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > package.txt
+          grep -F "package: name='io.github.infinifar.wakey' versionCode='4' versionName='0.4.0'" package.txt
+          if grep -q '^application-debuggable' package.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: Wakey-0.4.0-release.apk
+          if-no-files-found: error
+  docker:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.WAKEY_SOURCE }}
+      - env:
+          WAKEY_ARCH: ${{ matrix.arch }}
+        run: |
+          image="wakey:0.4.0-$WAKEY_ARCH"
+          docker buildx build --load --platform "linux/$WAKEY_ARCH" -t "$image" -f deploy/docker/Dockerfile .
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = "linux/$WAKEY_ARCH"
+          docker save "$image" | gzip -n > "Wakey-0.4.0-docker-linux-$WAKEY_ARCH.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-${{ matrix.arch }}
+          path: Wakey-0.4.0-docker-linux-*.tar.gz
+          if-no-files-found: error
+  openwrt:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { board: armsr/armv8, architecture: aarch64_generic }
+          - { board: mediatek/filogic, architecture: aarch64_cortex-a53 }
+          - { board: bcm27xx/bcm2711, architecture: aarch64_cortex-a72 }
+          - { board: bcm27xx/bcm2712, architecture: aarch64_cortex-a76 }
+          - { board: x86/64, architecture: x86_64 }
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.WAKEY_SOURCE }}
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang flex bison g++ gawk gcc-multilib gettext libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev zstd
+          rustup toolchain install 1.91.1 --profile minimal
+          rustup target add --toolchain 1.91.1 aarch64-unknown-linux-musl x86_64-unknown-linux-musl
+      - env:
+          WAKEY_BOARD: ${{ matrix.board }}
+          WAKEY_ARCH: ${{ matrix.architecture }}
+          RUSTUP_TOOLCHAIN: '1.91.1'
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          if [ "$WAKEY_ARCH" != x86_64 ]; then
+            python3 scripts/package-openwrt.py "$WAKEY_BOARD"
+          else
+            cargo build --locked --release -p wakey-bridge --target x86_64-unknown-linux-musl
+            sdk=$(mktemp -d)
+            name=openwrt-sdk-24.10.4-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+            curl -fLsS --retry 3 "https://downloads.openwrt.org/releases/24.10.4/targets/x86/64/$name" -o "$sdk/$name"
+            printf '%s  %s\n' 229e871f734a2cee5ce3ad6a3e98d3836b0899bfdeaea4d9c2c5cc7b1fce1407 "$sdk/$name" | sha256sum -c -
+            tar --zstd -xf "$sdk/$name" -C "$sdk" --strip-components=1
+            cp -R deploy/openwrt/wakey "$sdk/package/"
+            install -m755 target/x86_64-unknown-linux-musl/release/wakey-bridge "$sdk/package/wakey/files/wakey-bridge"
+            make -C "$sdk" -j2 defconfig
+            make -C "$sdk" -j2 package/wakey/compile
+            mkdir -p target/ipk
+            cp "$sdk/bin/packages/x86_64/base"/wakey_*.ipk target/ipk/
+          fi
+          pkg="target/ipk/wakey_0.4.0-r1_$WAKEY_ARCH.ipk"
+          test -s "$pkg"
+          tar xOf "$pkg" ./data.tar.gz | tar xzOf - ./usr/bin/wakey-bridge > "$RUNNER_TEMP/openwrt-bridge"
+          file "$RUNNER_TEMP/openwrt-bridge"
+          if [ "$WAKEY_ARCH" = x86_64 ]; then
+            file "$RUNNER_TEMP/openwrt-bridge" | grep 'x86-64'
+          else
+            file "$RUNNER_TEMP/openwrt-bridge" | grep 'ARM aarch64'
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-${{ matrix.architecture }}
+          path: target/ipk/wakey_*.ipk
+          if-no-files-found: error
+  publish:
+    needs: [sign, docker, openwrt]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.WAKEY_SOURCE }}
+      - uses: actions/download-artifact@v5
+        with:
+          path: collected
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verified_run=49131262559
+          gh run watch "$verified_run" --interval 20 --exit-status
+          gh run view "$verified_run" --json headSha,conclusion --jq '[.headSha,.conclusion]|@tsv' |
+            awk -v sha="$WAKEY_SOURCE" '$1 == sha && $2 == "success" { ok = 1 } END { exit !ok }'
+          gh run download "$verified_run" --pattern 'wakey-*' --dir collected
+      - name: Assemble and verify release assets
+        run: |
+          set -euo pipefail
+          bundle=Wakey-0.4.0
+          mkdir -p "$bundle"/{linux,windows,macos,docker,openwrt,deploy/{desktop,docker,openwrt}} release
+          cp collected/android-release/Wakey-0.4.0-release.apk "$bundle/"
+          cp collected/wakey-linux-*/*.tar.gz "$bundle/linux/"
+          cp collected/wakey-macos-arm64/*.tar.gz "$bundle/macos/"
+          cp collected/docker-*/*.tar.gz "$bundle/docker/"
+          cp collected/openwrt-*/*.ipk "$bundle/openwrt/"
+          for arch in amd64 arm64; do
+            zip -j "$bundle/windows/wakey-windows-$arch.zip" collected/wakey-windows-"$arch"/wakey-{agent,bridge}.exe
+          done
+          cp README.md devices.example.json compose.yaml LICENSE "$bundle/"
+          cp -R docs "$bundle/"
+          cp deploy/desktop/* "$bundle/deploy/desktop/"
+          cp deploy/docker/Caddyfile* deploy/docker/mcp.example.json "$bundle/deploy/docker/"
+          cp deploy/openwrt/README.md "$bundle/deploy/openwrt/"
+          git archive --format=zip --prefix=Wakey/ -o "$bundle/Wakey-0.4.0-source.zip" "$WAKEY_SOURCE"
+          git rev-parse HEAD > "$bundle/COMMIT"
+          test "$(cat "$bundle/COMMIT")" = "$WAKEY_SOURCE"
+          (
+            cd "$bundle"
+            find . -type f -print0 | sort -z > "$RUNNER_TEMP/bundle-files"
+            xargs -0 sha256sum < "$RUNNER_TEMP/bundle-files" > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+          zip -qr "release/$bundle.zip" "$bundle"
+          cp "$bundle/Wakey-0.4.0-release.apk" "$bundle"/{linux,windows,macos,docker,openwrt}/* release/
+          (
+            cd release
+            sha256sum ./* > "$RUNNER_TEMP/release-sums"
+            mv "$RUNNER_TEMP/release-sums" SHA256SUMS
+            sha256sum -c SHA256SUMS
+            unzip -tq "$bundle.zip"
+            test "$(find . -type f | wc -l)" -eq 15
+          )
+      - name: Upload and publish the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Android 正式签名与新图标
+
+          下载 **Wakey-0.4.0-release.apk**，支持 Android 12–17。默认使用蓝色眨眼电源图标，打开「设置 → 图标跟随系统配色」可同步调整应用首页和桌面图标。设置备份会保存这一选择。
+
+          **从旧调试版迁移**　请先备份设置，并另存 mTLS 证书、密码和令牌。旧版使用调试签名，需先卸载，再安装正式版、恢复设置并重新导入凭据。此后使用同一证书签名的新版可直接升级。
+
+          发布证书 SHA-256 为 `68014ff749ec4b796a2522a358ddc71fe787ce1c500053a4df2663dc600b1cbe`。
+
+          ## 其他平台
+
+          - Linux 安装包包含 Omarchy 4.6 的 Qt 6 / QML 面板和新版图标。Linux、Windows、Docker 提供 AMD64 与 ARM64，macOS 支持 Apple Silicon。
+          - OpenWrt 24.10.4 提供 x86_64 和四种 ARM64 IPK，请按 `opkg print-architecture` 选择。
+          - `Wakey-0.4.0.zip` 包含正式签名 APK、各平台程序、源码和安装文档。单独下载的文件可用 `SHA256SUMS` 校验。
+
+          [Android 安装与升级](https://github.com/Infinifar/Wakey/blob/v0.4.0/docs/android.md) · [Omarchy](https://github.com/Infinifar/Wakey/blob/v0.4.0/docs/omarchy.md) · [远程控制](https://github.com/Infinifar/Wakey/blob/v0.4.0/docs/control.md) · [Docker](https://github.com/Infinifar/Wakey/blob/v0.4.0/docs/deployment.md) · [OpenWrt](https://github.com/Infinifar/Wakey/blob/v0.4.0/deploy/openwrt/README.md)
+          NOTES
+          if gh release view "$WAKEY_TAG" --json isDraft > "$RUNNER_TEMP/existing-release.json" 2>/dev/null; then
+            jq -e '.isDraft == true' "$RUNNER_TEMP/existing-release.json"
+          else
+            gh release create "$WAKEY_TAG" --target "$WAKEY_SOURCE" --draft --title 'Wakey 0.4.0' --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          release_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.4.0" and .draft and .target_commitish == "7bcb3de9b7cb3baf3fcb65b76ec1f48a0087e87a") | .id')
+          test -n "$release_id"
+          gh release upload "$WAKEY_TAG" release/* --clobber
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq '.assets[] | [.name,.digest,.state] | @tsv' > "$RUNNER_TEMP/remote-assets"
+          for asset in release/*; do
+            checksum=$(sha256sum "$asset" | cut -d ' ' -f1)
+            grep -Fx "$(printf '%s\tsha256:%s\tuploaded' "${asset##*/}" "$checksum")" "$RUNNER_TEMP/remote-assets"
+          done
+          gh release edit "$WAKEY_TAG" --draft=false --latest
+          gh release view "$WAKEY_TAG" --json url,isDraft,tagName
+      - name: Verify all public downloads before retiring the old release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/git/ref/tags/$WAKEY_TAG" --jq .object.sha)" = "$WAKEY_SOURCE"
+          gh api "$api/releases/latest" | jq -e '.tag_name == "v0.4.0" and (.draft == false) and (.prerelease == false) and (.assets | length == 15)'
+          gh release download "$WAKEY_TAG" --dir checked
+          cmp release/SHA256SUMS checked/SHA256SUMS
+          (cd checked && sha256sum -c SHA256SUMS)
+          unzip -p checked/Wakey-0.4.0.zip Wakey-0.4.0/Wakey-0.4.0-release.apk | cmp checked/Wakey-0.4.0-release.apk -
+          gh api "$api/releases/480007469" | jq -e '.tag_name == "v0.3.0" and .target_commitish == "78e5d59f5b471ee999512a9084221f8614a87423"'
+          gh api --method DELETE "$api/releases/480007469"
+          gh release list --limit 5
