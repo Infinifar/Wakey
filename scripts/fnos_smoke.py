@@ -24,6 +24,12 @@ def exercise(root, package, udp):
         assert struct.unpack(">II", (root / filename).read_bytes()[16:24]) == (size, size)
     for path in ["config/privilege", "config/resource", "wizard/install", "wizard/config"]:
         json.loads((root / path).read_text())
+    # Installation and settings should only cover Wakey and its devices.
+    for path in ("manifest", "wizard/install", "wizard/config"):
+        text = (root / path).read_text()
+        assert "反向代理" not in text and "reverse proxy" not in text.lower()
+        if path.startswith("wizard/"):
+            assert "127.0.0.1:8787" not in text
     token = secrets.token_hex(32)
     wizard = dict(wizard_token=token, wizard_id="desk", wizard_mac="02:AB:CD:EF:01:23",
                   wizard_destination=f"127.0.0.1:{udp.getsockname()[1]}", wizard_control="127.0.0.1:8788")

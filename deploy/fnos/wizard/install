@@ -4,7 +4,7 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "填写要唤醒的电脑信息。请将 NAS 的 HTTPS 反向代理指向 http://127.0.0.1:8787，手机使用 HTTPS 入口、设备 ID 和桥接令牌。"
+        "helpText": "填写要唤醒的电脑信息。请使用目标电脑的有线网卡 MAC 地址，并按所在网段填写广播地址。"
       },
       {
         "type": "text", "field": "wizard_id", "label": "设备 ID", "initValue": "desk",
@@ -24,7 +24,7 @@
       },
       {
         "type": "tips",
-        "helpText": "可选设置。远程关机等功能需要在电脑运行 wakey-agent，控制地址示例为 192.168.1.20:8788。附加设备按 devices.json 填写，用逗号分隔对象，省略外层方括号。"
+        "helpText": "可选设置。远程关机等功能需要在电脑启用 Wakey 本机控制，控制地址示例为 192.168.1.20:8788。附加设备按 devices.json 填写，用逗号分隔对象，省略外层方括号。"
       },
       {"type": "text", "field": "wizard_control", "label": "控制地址（可选）"},
       {"type": "text", "field": "wizard_extra", "label": "附加设备 JSON（可选）"}

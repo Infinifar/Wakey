@@ -4,7 +4,7 @@ use crate::{
     widgets::*,
 };
 use anyhow::Result;
-use eframe::egui::{self, Color32 as Color, Context, Frame, Layout, Ui, vec2};
+use egui::{Color32 as Color, Context, Frame, Layout, Ui, vec2};
 use std::{
     path::PathBuf,
     time::{Duration, Instant},
@@ -28,7 +28,6 @@ pub struct App {
     last_wake: Option<Instant>,
     pub preview: bool,
     pub bridge_preview: bool,
-    pub capture_at: Option<u64>,
 }
 
 #[derive(Clone, Copy)]
@@ -83,7 +82,6 @@ impl App {
             selected: 0,
             page: Page::Computer,
             bridge_preview: false,
-            capture_at: preview.then_some(4),
             computer: computer.unwrap_or_default(),
             devices: devices.unwrap_or_else(|_| vec![Device::new("desk".into())]),
             load_error,
@@ -329,8 +327,8 @@ impl App {
         });
         ui.label(text(
             l.get(
-                "端口 8787 仅在本机监听，手机通过 HTTPS 反向代理连接。",
-                "Port 8787 is local only. Connect your phone via an HTTPS reverse proxy.",
+                "桥接仅监听本机的 127.0.0.1:8787。手机使用你提供的 HTTPS 地址。",
+                "The bridge listens on 127.0.0.1:8787. Use your HTTPS endpoint on the phone.",
             ),
             14.,
             SUBTLE,
@@ -345,7 +343,7 @@ impl App {
             ("02",l.get("让手机控制本机","Control this PC"),
              l.get("填写本机地址，先启动模拟模式。将设备 ID 和控制地址填到常开桥接中，再将控制密钥交给手机。防火墙只允许桥接主机访问 TCP 8788。","Start in test mode. Enter this device ID and endpoint on your bridge. Copy the control key to the phone. Restrict TCP 8788 to your bridge.")),
             ("03",l.get("从外网唤醒其他设备","Wake devices remotely"),
-             l.get("在常开电脑启动桥接，配置 HTTPS 反向代理指向 http://127.0.0.1:8787。手机填写 HTTPS 域名、设备 ID 和桥接令牌。已有 NAS 桥接时可以跳过。","Run the bridge on an always-on PC. Proxy HTTPS to http://127.0.0.1:8787. Give the phone your HTTPS domain, device ID and bridge token. Skip if using a NAS bridge."))
+             l.get("在常开电脑启动桥接。手机填写你提供的 HTTPS 地址、设备 ID 和桥接令牌。已有 NAS 桥接时可以跳过。","Run the bridge on an always-on PC. Enter your HTTPS address, device ID and bridge token on the phone. Skip if using a NAS bridge."))
         ] {
             card().show(ui, |ui| {
                 ui.set_width(ui.available_width());

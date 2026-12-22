@@ -1,4 +1,4 @@
-use eframe::egui::{self, Button, Color32 as Color, Frame, Margin, RichText, Stroke, Ui, vec2};
+use egui::{Button, Color32 as Color, Frame, Margin, RichText, Stroke, Ui, vec2};
 
 pub const BLUE: Color = Color::from_rgb(36, 91, 220);
 pub const TINT: Color = Color::from_rgb(230, 239, 255);

@@ -48,7 +48,7 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
 | OpenWrt 路由器 | 同上 | [LuCI 插件和 procd 服务](deploy/openwrt/README.md) |
 | 另一台常开电脑 | 同上 | [Windows、Linux 或 macOS 桥接程序](docs/deployment.md#desktop) |
 
-**Windows 图形版**　从 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 下载成功构建的 `wakey-windows-amd64` 或 `wakey-windows-arm64`，解压后双击 `Wakey.exe`。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。旧版 v0.4.0 Release 仍为命令行包。[使用与迁移指南](docs/deployment.md#desktop)
+**Windows 图形版**　在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的成功构建中选 `Wakey-Windows-x64.exe` 或 `Wakey-Windows-arm64.exe`，下载后直接双击。界面使用 CPU 绘制，无需 DirectX 12。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。旧版 v0.4.0 Release 仍为命令行包。[使用与迁移指南](docs/deployment.md#desktop)
 
 先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
 

@@ -61,15 +61,19 @@ Windows 提供单文件图形版。各平台也保留命令行常驻程序。直
 
 ### Windows 10/11 x64 与 Windows 11 ARM64
 
-Intel 和 AMD 64 位电脑选 `wakey-windows-amd64`，Windows 11 ARM 设备选 `wakey-windows-arm64`。使用支持 DirectX 12 的系统和显卡驱动。新版 CI 压缩包只有 `Wakey.exe`。请先解压到当前用户独占、可写的本地目录，再双击启动。程序不会自动开启任何监听端口。
+Intel 和 AMD 64 位电脑选 `Wakey-Windows-x64.exe`，Windows 11 ARM 设备选 `Wakey-Windows-arm64.exe`。界面通过 CPU 绘制，使用 Windows GDI 显示，无需 DirectX 12。将对应的 EXE 下载到当前用户独占、可写的本地目录，直接双击启动。程序不会自动开启任何监听端口。
 
 1. **本机控制** 选择设备 ID，检查自动建议的网卡地址和端口。使用 VPN 或多网卡时，确认填写实际的局域网 IP。默认只勾选锁屏，并开启模拟模式。保存后将控制密钥复制到手机，按[配对指南](control.md)配置桥接。测试通过后停止模拟，取消模拟模式，重新启动并确认才能执行真实操作。
-2. **唤醒桥接** 填写设备 ID、目标 MAC 和网段广播地址，需要控制时再填写被控电脑的 IP 和端口。可添加多台设备。点击「发送唤醒包」可直接发包。「保存并启动」会在 `127.0.0.1:8787` 开启桥接。手机通过本机的 HTTPS 反向代理连接，使用单独的桥接令牌。
+2. **唤醒桥接** 填写设备 ID、目标 MAC 和网段广播地址，需要控制时再填写被控电脑的 IP 和端口。可添加多台设备。点击「发送唤醒包」可直接发包。「保存并启动」会在 `127.0.0.1:8787` 开启桥接。手机使用你自行提供的 HTTPS 地址和独立的桥接令牌。
 3. 可以同时运行两项服务。运行时先停止对应服务再修改配置。最小化保持运行，退出程序停止两项服务。每次重新打开，真实操作都需要重新确认。
 
 **迁移旧版**　先关闭旧进程。把新版 EXE 放入原配置目录，可继续使用 `agent.json`、`control.key`、`devices.json` 和 `bridge.token`。首次保存时只生成缺少的密钥。不要在共享文件夹或同步盘里保存这些文件。不要把程序所在目录整体发给别人。
 
 从 Windows 源码构建时使用 Rust 1.91.1 MSVC 和 Windows SDK。在 `apps/windows` 中执行 `cargo test --release --locked` 和 `cargo build --release --locked`，将生成的 `target/release/wakey-desktop.exe` 重命名为 `Wakey.exe` 即可。图形版有独立的 Cargo 工作区，Docker 和路由器构建无需安装图形依赖。
+
+#### Windows 发布文件
+
+CI 为每个架构提供一个可直接下载的 EXE。通过 GitHub 发布新 Release 后，工作流会在测试通过后将两份 EXE 附加到对应版本，保留已有的同名附件。自动化流程用默认 `GITHUB_TOKEN` 发布时，GitHub 不会再次触发发布事件，需在该流程中直接上传这两份 EXE。
 
 #### 旧版和命令行用法
 

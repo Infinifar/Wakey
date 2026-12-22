@@ -1,5 +1,9 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -12,8 +16,8 @@ jobs:
         include:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: linux-amd64 }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: linux-arm64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-amd64 }
-          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-arm64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-amd64, exe: Wakey-Windows-x64.exe }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-arm64, exe: Wakey-Windows-arm64.exe }
           - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -57,6 +61,7 @@ jobs:
           CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo +1.91.1 fmt --all --check
           cargo +1.91.1 test --release --locked --target ${{ matrix.target }}
           cargo +1.91.1 build --release --locked --target ${{ matrix.target }}
@@ -71,6 +76,7 @@ jobs:
           Move-Item dist/wakey-window.png wakey-window.png
           Move-Item dist/wakey-bridge.png wakey-bridge.png
           if ((Get-ChildItem -Force dist).Count -ne 1) { throw 'Expected just Wakey.exe' }
+          Rename-Item dist/Wakey.exe '${{ matrix.exe }}'
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
@@ -79,7 +85,15 @@ jobs:
             wakey-window.png
             wakey-bridge.png
           if-no-files-found: error
+      - name: Upload a directly downloadable Windows executable
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/${{ matrix.exe }}
+          archive: false
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: runner.os != 'Windows'
         with:
           name: wakey-${{ matrix.name }}
           path: dist/
@@ -143,3 +157,46 @@ jobs:
           cache: gradle
       - run: python3 ../../scripts/check-locales.py
       - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+
+  verify-windows-download:
+    needs: bridge
+    runs-on: ubuntu-latest
+    steps:
+      - &download-windows
+        uses: actions/download-artifact@v8
+        with:
+          pattern: Wakey-Windows-*.exe
+          merge-multiple: true
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Check standalone executable formats
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from struct import unpack_from
+          for arch, cpu in [('x64', 0x8664), ('arm64', 0xaa64)]:
+              data = Path(f'Wakey-Windows-{arch}.exe').read_bytes()
+              pe = unpack_from('<I', data, 60)[0]
+              assert data[:2] == b'MZ' and data[pe:pe+4] == b'PE\0\0'
+              assert unpack_from('<H', data, pe + 4)[0] == cpu
+              assert unpack_from('<H', data, pe + 24 + 68)[0] == 2  # Windows GUI
+              assert b'd3d12.dll' not in data.lower()
+          PY
+
+  windows-release:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: [verify-windows-download, panel, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - *download-windows
+      - name: Attach both standalone EXEs without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          for exe in Wakey-Windows-x64.exe Wakey-Windows-arm64.exe; do
+            test "$(head -c 2 "$exe")" = MZ
+          done
+          gh release upload "$RELEASE_TAG" Wakey-Windows-x64.exe Wakey-Windows-arm64.exe --repo "$GITHUB_REPOSITORY"
