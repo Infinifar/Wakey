@@ -69,12 +69,15 @@ jobs:
           if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'GUI timeout' }
           if ($process.ExitCode -ne 0) { throw "GUI exited with $($process.ExitCode)" }
           Move-Item dist/wakey-window.png wakey-window.png
+          Move-Item dist/wakey-bridge.png wakey-bridge.png
           if ((Get-ChildItem -Force dist).Count -ne 1) { throw 'Expected just Wakey.exe' }
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
           name: preview-${{ matrix.name }}
-          path: wakey-window.png
+          path: |
+            wakey-window.png
+            wakey-bridge.png
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

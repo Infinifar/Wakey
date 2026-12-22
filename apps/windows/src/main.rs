@@ -68,7 +68,11 @@ impl eframe::App for App {
         self.render(ctx);
         if self.preview {
             ctx.request_repaint();
-            if ctx.cumulative_frame_nr() == 4 {
+            if self
+                .capture_at
+                .is_some_and(|at| ctx.cumulative_frame_nr() >= at)
+            {
+                self.capture_at = None;
                 ctx.send_viewport_cmd(ViewportCommand::Screenshot(Default::default()));
             }
             if let Some(image) = ctx.input(|i| {
@@ -79,14 +83,24 @@ impl eframe::App for App {
             }) {
                 let pixels: Vec<u8> = image.pixels.iter().flat_map(|p| p.to_array()).collect();
                 image::save_buffer(
-                    directory().join("wakey-window.png"),
+                    directory().join(if self.bridge_preview {
+                        "wakey-bridge.png"
+                    } else {
+                        "wakey-window.png"
+                    }),
                     &pixels,
                     image.width() as u32,
                     image.height() as u32,
                     image::ColorType::Rgba8,
                 )
                 .unwrap();
-                ctx.send_viewport_cmd(ViewportCommand::Close);
+                if self.bridge_preview {
+                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                } else {
+                    self.bridge_preview = true;
+                    self.capture_at = Some(ctx.cumulative_frame_nr() + 4);
+                    ctx.request_repaint();
+                }
             }
         }
     }

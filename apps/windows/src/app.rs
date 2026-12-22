@@ -27,6 +27,8 @@ pub struct App {
     has_chinese: bool,
     last_wake: Option<Instant>,
     pub preview: bool,
+    pub bridge_preview: bool,
+    pub capture_at: Option<u64>,
 }
 
 #[derive(Clone, Copy)]
@@ -38,16 +40,34 @@ enum Confirm {
 impl App {
     pub fn new(ctx: &Context, dir: PathBuf, icon: &egui::IconData, preview: bool) -> Self {
         let has_chinese = configure(ctx);
+        let original =
+            image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba.clone()).unwrap();
+        let small =
+            image::imageops::resize(&original, 88, 88, image::imageops::FilterType::Lanczos3);
         let logo = ctx.load_texture(
             "wakey",
-            egui::ColorImage::from_rgba_unmultiplied(
-                [icon.width as usize, icon.height as usize],
-                &icon.rgba,
-            ),
+            egui::ColorImage::from_rgba_unmultiplied([88, 88], &small),
             egui::TextureOptions::LINEAR,
         );
-        let computer = config::computer(&dir);
-        let devices = config::devices(&dir);
+        let computer = if preview {
+            Ok(Computer {
+                id: "desk".into(),
+                listen: "192.168.1.20:8788".into(),
+                allow: vec!["lock".into()],
+            })
+        } else {
+            config::computer(&dir)
+        };
+        let devices = if preview {
+            Ok(vec![Device {
+                id: "desk".into(),
+                mac: "02:AB:CD:EF:01:23".into(),
+                destination: "192.168.1.255:9".into(),
+                control: "192.168.1.20:8788".into(),
+            }])
+        } else {
+            config::devices(&dir)
+        };
         let load_error = [
             computer.as_ref().err().map(|e| format!("{e:#}")),
             devices.as_ref().err().map(|e| format!("{e:#}")),
@@ -62,6 +82,8 @@ impl App {
             simulate: true,
             selected: 0,
             page: Page::Computer,
+            bridge_preview: false,
+            capture_at: preview.then_some(4),
             computer: computer.unwrap_or_default(),
             devices: devices.unwrap_or_else(|_| vec![Device::new("desk".into())]),
             load_error,
@@ -213,19 +235,7 @@ impl App {
                 ("shutdown", l.get("关机", "Shut down")),
             ]) {
                 let on = data.allow.iter().any(|a| a == id);
-                let label = if on {
-                    format!("✓  {label}")
-                } else {
-                    label.into()
-                };
-                let response = ui.add(
-                    egui::Button::new(text(label, 15., if on { BLUE } else { SUBTLE }))
-                        .min_size(vec2(ui.available_width(), 40.))
-                        .corner_radius(10)
-                        .fill(if on { TINT } else { CLOUD })
-                        .stroke(egui::Stroke::NONE),
-                );
-                if response.clicked() {
+                if action(ui, id, label, on) {
                     if on {
                         data.allow.retain(|v| v != id);
                     } else {
@@ -373,7 +383,7 @@ impl App {
         };
         ui.label(text(title, 28., INK).strong());
         ui.label(text(desc, 15., SUBTLE));
-        ui.add_space(9.);
+        ui.add_space(10.);
         if self.page == Page::Guide {
             return self.guide(ui);
         }
@@ -399,7 +409,7 @@ impl App {
         } else {
             (l.get("桥接令牌", "Bridge token"), TOKEN)
         };
-        let exists = self.dir.join(file).is_file();
+        let exists = !self.preview && self.dir.join(file).is_file();
         card().show(ui,|ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -538,6 +548,9 @@ impl App {
     }
 
     pub fn render(&mut self, ctx: &Context) {
+        if self.bridge_preview {
+            self.page = Page::Bridge;
+        }
         for (name, slot) in [("Agent", &mut self.agent), ("Bridge", &mut self.bridge)] {
             if let Some(service) = slot {
                 ctx.request_repaint_after(Duration::from_millis(250));

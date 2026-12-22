@@ -42,9 +42,11 @@ pub fn configure(ctx: &egui::Context) -> bool {
     style.visuals.widgets.hovered.corner_radius = 8.into();
     style.visuals.widgets.active.corner_radius = 8.into();
     style.spacing.item_spacing = vec2(10., 9.);
-    style.spacing.button_padding = vec2(12., 8.);
+    style.spacing.button_padding = vec2(17., 9.);
     style.spacing.interact_size.y = 32.;
-    ctx.set_style(style);
+    ctx.set_theme(egui::Theme::Light);
+    ctx.set_style_of(egui::Theme::Light, style.clone());
+    ctx.set_style_of(egui::Theme::Dark, style);
 
     let mut fonts = egui::FontDefinitions::default();
     let dir = std::path::PathBuf::from(
@@ -81,7 +83,7 @@ pub fn card() -> Frame {
 pub fn button(ui: &mut Ui, label: &str, fill: Color, color: Color) -> bool {
     ui.add(
         Button::new(text(label, 15., color))
-            .min_size(vec2(78., 36.))
+            .min_size(vec2(90., 40.))
             .corner_radius(10)
             .stroke(Stroke::NONE)
             .fill(fill),
@@ -99,6 +101,81 @@ pub fn field(ui: &mut Ui, label: &str, value: &mut String, hint: &str) {
             .margin(Margin::symmetric(12, 10))
             .background_color(CLOUD),
     );
+}
+
+/// Paint symbols directly so selection never depends on an installed icon font.
+pub fn action(ui: &mut Ui, id: &str, label: &str, selected: bool) -> bool {
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), 78.), egui::Sense::click());
+    let p = ui.painter();
+    let color = if selected { BLUE } else { SUBTLE };
+    p.rect_filled(rect, 13., if selected { TINT } else { CLOUD });
+    if response.hovered() || response.has_focus() || selected {
+        p.rect_stroke(rect, 13., Stroke::new(1., BLUE), egui::StrokeKind::Inside);
+    }
+    let c = rect.center() - vec2(0., 12.);
+    let pen = Stroke::new(2., color);
+    let arc = |r: f32, from: f32, to: f32| {
+        let points = (0..=32)
+            .map(|i| c + egui::Vec2::angled(from + (to - from) * i as f32 / 32.) * r)
+            .collect();
+        p.add(egui::Shape::line(points, pen));
+    };
+    match id {
+        "lock" => {
+            p.rect_stroke(
+                egui::Rect::from_center_size(c + vec2(0., 4.), vec2(16., 12.)),
+                3.,
+                pen,
+                egui::StrokeKind::Middle,
+            );
+            p.rect_stroke(
+                egui::Rect::from_center_size(c - vec2(0., 6.), vec2(10., 8.)),
+                4.,
+                pen,
+                egui::StrokeKind::Middle,
+            );
+            p.circle_filled(c + vec2(0., 4.), 1.6, color);
+        }
+        "restart" => {
+            arc(10., -1.55, 4.1);
+            p.line_segment([c + vec2(0., -10.), c + vec2(4., -14.)], pen);
+            p.line_segment([c + vec2(0., -10.), c + vec2(4., -6.)], pen);
+        }
+        "sleep" => {
+            arc(10., 0.22, 4.5);
+            p.add(egui::Shape::line(
+                (0..=18)
+                    .map(|i| {
+                        c + vec2(7., -7.) + egui::Vec2::angled(3.46 - 2.2 * i as f32 / 18.) * 9.6
+                    })
+                    .collect(),
+                pen,
+            ));
+        }
+        _ => {
+            arc(10., -1., 4.14);
+            p.line_segment([c - vec2(0., 12.), c], pen);
+        }
+    }
+    if selected {
+        let t = rect.right_top() + vec2(-16., 16.);
+        p.circle_filled(t, 8., BLUE);
+        p.add(egui::Shape::line(
+            vec![t + vec2(-4., 0.), t + vec2(-1., 3.), t + vec2(4., -3.)],
+            Stroke::new(1.7, Color::WHITE),
+        ));
+    }
+    p.text(
+        rect.center() + vec2(0., 17.),
+        egui::Align2::CENTER_CENTER,
+        label,
+        egui::FontId::proportional(15.),
+        color,
+    );
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
 }
 
 pub fn status(ui: &mut Ui, label: &str, on: bool) {
