@@ -4,8 +4,7 @@ umask 077
 binary="${TRIM_APPDEST:?}/wakey-bridge"
 pidfile="${TRIM_PKGVAR:?}/bridge.pid"
 log="$TRIM_PKGVAR/bridge.log"
-devices="${TRIM_PKGETC:?}/devices.json"
-token="$TRIM_PKGETC/bridge.token"
+etc="${TRIM_PKGETC:?}"
 
 fail() {
     printf '%s\n' "$1" >> "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
@@ -19,18 +18,18 @@ running() {
 
 start_bridge() {
     if running; then return 0; fi
-    # Do not pass the fnOS API token or wizard values to the service.
-    env -i WAKEY_DEVICES="$devices" WAKEY_TOKEN_FILE="$token" WAKEY_LISTEN=127.0.0.1:8787 \
-        "$binary" 9>&- </dev/null >"$log" 2>&1 &
+    # Keep the fnOS session and unrelated environment variables out of the bridge.
+    env -i WAKEY_FNOS_TARGET="$TRIM_APPDEST" WAKEY_FNOS_ETC="$etc" \
+        "$binary" --fnos 9>&- </dev/null >"$log" 2>&1 &
     pid=$!
     printf '%s\n' "$pid" > "$pidfile" || { kill "$pid"; fail "无法保存 Wakey 进程号"; }
     for ((i=0; i<50; i++)); do
-        if running && grep -q '^Wakey listening on 127.0.0.1:8787 ' "$log"; then return 0; fi
+        if running && [[ -S "$TRIM_APPDEST/app.sock" ]] && grep -q '^Wakey listening on 127.0.0.1:8787 ' "$log"; then return 0; fi
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.1
     done
     stop_bridge
-    fail "Wakey 启动失败，请检查配置和 8787 端口。日志位于 $log"
+    fail "Wakey 启动失败，请检查配置、应用目录权限和 8787 端口。日志位于 $log"
 }
 
 stop_bridge() {
@@ -42,6 +41,7 @@ stop_bridge() {
         done
         if running; then fail "Wakey 停止超时"; fi
     fi
+    if [[ -S "$TRIM_APPDEST/app.sock" ]]; then rm -f "$TRIM_APPDEST/app.sock"; fi
     rm -f "$pidfile"
 }
 
@@ -51,6 +51,5 @@ case "${1:-}" in
     start) start_bridge ;;
     stop) stop_bridge ;;
     status) running || exit 3 ;;
-    configure) source "$TRIM_APPDEST/configure" ;;
     *) fail "不支持的 Wakey 操作" ;;
 esac

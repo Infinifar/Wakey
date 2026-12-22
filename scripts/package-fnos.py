@@ -1,12 +1,10 @@
 """Build one native fnOS FPK from a static Rust bridge and the fnpack 1.3.4 CLI."""
 import argparse
-import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "deploy/fnos"
@@ -19,7 +17,10 @@ def build(args):
         header = f.read(20)
     if header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != machine:
         raise SystemExit(f"Expected a Linux {args.arch} executable")
-    version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+    if b"WAKEY_FNOS_TARGET" not in args.binary.read_bytes():
+        raise SystemExit("Build wakey-bridge with --features fnos")
+    manifest = (SOURCE / "manifest").read_text()
+    version = next(line.removeprefix("version=") for line in manifest.splitlines() if line.startswith("version="))
     name = f"wakey-fnos-{args.arch}-{version}"
     flags = []
     if args.nosign:
@@ -30,9 +31,10 @@ def build(args):
 
     with tempfile.TemporaryDirectory(prefix="wakey-fnos-") as work:
         package = Path(work) / "wakey"
-        for d in ("app", "config", "wizard", "cmd"):
+        for d in ("app/ui/images", "config", "wizard", "cmd"):
             (package / d).mkdir(parents=True)
-        for relative in ("app/configure", "config/resource", "config/privilege", "wizard/install"):
+        for relative in ("app/ui/config", "app/ui/index.html", "app/ui/app.css", "app/ui/app.js",
+                         "config/resource", "config/privilege"):
             shutil.copyfile(SOURCE / relative, package / relative)
         for script in (SOURCE / "cmd").iterdir():
             if script.name.startswith("."):
@@ -44,17 +46,11 @@ def build(args):
         binary = package / "app/wakey-bridge"
         shutil.copyfile(args.binary, binary)
         binary.chmod(0o755)
-        manifest = (SOURCE / "manifest").read_text()
-        (package / "manifest").write_text(manifest.replace("@VERSION@", version).replace("@PLATFORM@", platform))
-        # Keep both wizards in sync, allowing an unchanged token on reconfiguration.
-        wizard = json.loads((package / "wizard/install").read_text())
-        token = next(item for item in wizard[0]["items"] if item.get("field") == "wizard_token")
-        token["label"] = "桥接令牌（留空沿用原令牌）"
-        del token["rules"]
-        (package / "wizard/config").write_text(json.dumps(wizard, ensure_ascii=False, indent=2))
+        (package / "manifest").write_text(manifest.replace("@PLATFORM@", platform))
         for size, filename in [(64, "ICON.PNG"), (256, "ICON_256.PNG")]:
             subprocess.run([shutil.which("magick") or "convert", ROOT / "docs/images/launcher.png",
                             "-resize", f"{size}x{size}", "-strip", package / filename], check=True)
+            shutil.copyfile(package / filename, package / f"app/ui/images/icon_{size}.png")
         subprocess.run([args.fnpack, "build", *flags], cwd=package, check=True)
         output = args.output / (name + ".fpk")
         args.output.mkdir(parents=True, exist_ok=True)

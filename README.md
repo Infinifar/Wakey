@@ -48,6 +48,8 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
 | OpenWrt 路由器 | 同上 | [LuCI 插件和 procd 服务](deploy/openwrt/README.md) |
 | 另一台常开电脑 | 同上 | [Windows、Linux 或 macOS 桥接程序](docs/deployment.md#desktop) |
 
+**飞牛 fnOS**　[原生应用](deploy/fnos/README.md)支持 x86-64 和 ARM64，需 fnOS 1.1.3100 或更高版本。安装时无需填写设备或令牌。管理员打开桌面上的 Wakey，选择最近与 NAS 通信的电脑，自动填入 MAC 和广播地址，也可以手动添加。保存后可直接唤醒。
+
 **Windows 图形版**　在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的成功构建中选 `Wakey-Windows-x64.exe` 或 `Wakey-Windows-arm64.exe`，下载后直接双击。界面使用 CPU 绘制，无需 DirectX 12。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。旧版 v0.4.0 Release 仍为命令行包。[使用与迁移指南](docs/deployment.md#desktop)
 
 先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
@@ -96,7 +98,7 @@ python3 scripts/check-locales.py
 | [crates/bridge](crates/bridge) | Axum、Tokio，配置校验、鉴权、冷却和 UDP 发送 |
 | [deploy/docker](deploy/docker) | 多阶段镜像、MCP 客户端配置和 Caddy 示例，根目录提供 Compose |
 | [deploy/openwrt](deploy/openwrt) | OpenWrt SDK 包、UCI、procd、LuCI 和权限配置 |
-| [deploy/fnos](deploy/fnos) | 飞牛 fnOS 原生服务、配置向导和应用生命周期 |
+| [deploy/fnos](deploy/fnos) | 飞牛 fnOS 桌面界面、设备选择和应用生命周期 |
 | [deploy/desktop](deploy/desktop) | 电脑端常驻服务示例，复用同一 Rust 可执行文件 |
 | [scripts](scripts) | HTTP、MCP 回环测试和语言资源校验 |
 

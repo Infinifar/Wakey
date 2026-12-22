@@ -26,7 +26,7 @@ jobs:
       - run: rustup toolchain install 1.91.1 --profile minimal --component clippy,rustfmt
       - run: cargo +1.91.1 fmt --all --check
       - run: cargo +1.91.1 clippy --workspace --all-targets --all-features --locked -- -D warnings
-      - run: cargo +1.91.1 test --workspace --locked
+      - run: cargo +1.91.1 test --workspace --locked --features fnos
       - run: rustup target add --toolchain 1.91.1 ${{ matrix.target }}
       - run: cargo +1.91.1 build --locked --release --workspace --target ${{ matrix.target }}
         env:
@@ -116,6 +116,10 @@ jobs:
           curl --fail --location --retry 3 --max-time 90 "https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-$tool" -o "$RUNNER_TEMP/fnpack"
           echo "$sha  $RUNNER_TEMP/fnpack" | sha256sum --check
           chmod +x "$RUNNER_TEMP/fnpack"
+          node --check deploy/fnos/app/ui/app.js
+          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld
+          cargo +1.91.1 build --locked --release --features fnos -p wakey-bridge --target ${{ matrix.target }}
           python3 scripts/package-fnos.py "$arch" target/${{ matrix.target }}/release/wakey-bridge "$RUNNER_TEMP" --fnpack "$RUNNER_TEMP/fnpack" --nosign
           python3 scripts/fnos_smoke.py "$RUNNER_TEMP"/wakey-fnos-*.fpk
       - if: runner.os == 'Linux'

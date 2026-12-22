@@ -1,7 +1,7 @@
 appname=wakey
-version=@VERSION@
+version=0.4.1
 display_name=Wakey
-desc=在局域网内唤醒电脑，通过配对的 Wakey Agent 控制电源。支持管理多台设备。
+desc=在局域网内唤醒电脑，通过配对的 Wakey Agent 控制电源。可在桌面应用中选择局域网设备并管理唤醒设置。
 platform=@PLATFORM@
 source=thirdparty
 maintainer=Infinifar
@@ -10,3 +10,6 @@ ctl_stop=true
 service_port=8787
 checkport=true
 disable_authorization_path=true
+os_min_version=1.1.3100
+desktop_uidir=ui
+desktop_applaunchname=wakey.main

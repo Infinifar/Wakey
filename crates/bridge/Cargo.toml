@@ -10,6 +10,7 @@ workspace = true
 
 [features]
 mcp = []
+fnos = ["dep:getrandom", "dep:if-addrs"]
 
 [dependencies]
 anyhow = "1"
@@ -21,6 +22,10 @@ subtle = "2.6"
 tokio = { version = "1", features = ["macros", "rt", "net", "time"] }
 wakey-wol = { path = "../wol" }
 wakey-control = { path = "../control" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+getrandom = { version = "0.4", optional = true }
+if-addrs = { version = "0.15", optional = true }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

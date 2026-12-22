@@ -39,6 +39,10 @@ async fn main() -> Result<()> {
 
 async fn run() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
+    #[cfg(all(feature = "fnos", target_os = "linux"))]
+    if args == ["--fnos"] {
+        return wakey_bridge::fnos::run().await;
+    }
     let setup_only = args == ["--setup"];
     let check = args == ["--check-config"];
     if setup_only

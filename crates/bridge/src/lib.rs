@@ -1,6 +1,8 @@
 //! HTTP-to-WoL bridge. Bind to loopback behind a TLS reverse proxy.
 mod config;
 mod discovery;
+#[cfg(all(feature = "fnos", target_os = "linux"))]
+pub mod fnos;
 #[cfg(feature = "mcp")]
 mod mcp;
 mod power;
@@ -100,6 +102,15 @@ async fn wake_device(device: &config::Device) -> Result<(), WakeError> {
 }
 
 fn router(config: Config) -> Router {
+    bridge_routes(Arc::new(config))
+}
+
+// The fnOS app supplies the current configuration snapshot on every request.
+fn bridge_routes<S>(state: S) -> Router
+where
+    S: Clone + Send + Sync + 'static,
+    Shared: axum::extract::FromRef<S>,
+{
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/v1/devices/{id}/wake", post(wake))
@@ -107,7 +118,7 @@ fn router(config: Config) -> Router {
             "/v1/devices/{id}/power/{action}",
             post(power::power).layer(axum::extract::DefaultBodyLimit::max(64)),
         )
-        .with_state(Arc::new(config))
+        .with_state(state)
 }
 
 /// Report the actual listening endpoint after binding and setting up discovery.

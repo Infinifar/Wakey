@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "wakey.main": {
+      "title": "Wakey",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/wakey",
+      "gatewaySocket": "app.sock",
+      "url": "/app/wakey",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

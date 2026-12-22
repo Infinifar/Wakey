@@ -742,6 +742,8 @@ version = "0.4.0"
 dependencies = [
  "anyhow",
  "axum",
+ "getrandom",
+ "if-addrs",
  "mdns-sd",
  "serde",
  "serde_json",
