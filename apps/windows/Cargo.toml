@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "wakey-desktop"
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.91"
+license = "MIT"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+anyhow = "1"
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "wgpu", "x11"] }
+wgpu = { version = "27", default-features = false, features = ["dx12", "wgsl"] }
+getrandom = "0.4"
+if-addrs = "0.15"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync"] }
+wakey-agent = { path = "../../crates/agent" }
+wakey-bridge = { path = "../../crates/bridge" }
+wakey-control = { path = "../../crates/control" }
+
+[profile.release]
+strip = true
+opt-level = "s"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15", default-features = false }

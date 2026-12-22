@@ -5,7 +5,7 @@
 <h1 align="center">Wakey</h1>
 
 <p align="center">
-  用 Android 或 Linux 桌面唤醒电脑，远程关机、重启、睡眠或锁屏。
+  用 Android、Windows 或 Linux 桌面唤醒电脑，远程关机、重启、睡眠或锁屏。
 </p>
 <p align="center">
   <a href="https://github.com/Infinifar/Wakey/releases/latest">下载最新版</a> ·
@@ -48,7 +48,7 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
 | OpenWrt 路由器 | 同上 | [LuCI 插件和 procd 服务](deploy/openwrt/README.md) |
 | 另一台常开电脑 | 同上 | [Windows、Linux 或 macOS 桥接程序](docs/deployment.md#desktop) |
 
-**Windows 快速启动**　新版 CI 压缩包完整解压后双击 `Start-Wakey.bat`。被控电脑选 1 先模拟测试，常开桥接主机选 2。已经用 NAS 桥接时，电脑只需按需启动 Agent。旧版 v0.4.0 的 ZIP 仅含两个命令行程序，详见 [Windows 说明](docs/deployment.md#desktop)。
+**Windows 图形版**　从 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 下载成功构建的 `wakey-windows-amd64` 或 `wakey-windows-arm64`，解压后双击 `Wakey.exe`。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。旧版 v0.4.0 Release 仍为命令行包。[使用与迁移指南](docs/deployment.md#desktop)
 
 先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
 
@@ -88,6 +88,7 @@ python3 scripts/check-locales.py
 | 路径 | 职责 |
 | --- | --- |
 | [apps/android](apps/android) | Kotlin、Jetpack Compose、Material 3 Expressive，设备编辑、保存和唤醒 |
+| [apps/windows](apps/windows) | Windows 单文件图形界面、便携配置和服务管理 |
 | [apps/linux](apps/linux) | Qt 6 QML 面板、Omarchy 主题、用户级安装器 |
 | [crates/agent](crates/agent) | 目标电脑上的固定电源操作、授权列表和模拟模式 |
 | [crates/control](crates/control) | 桥接与电脑之间的 Noise 加密通道 |

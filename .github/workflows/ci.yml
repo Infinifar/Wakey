@@ -16,7 +16,7 @@ jobs:
           - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-arm64 }
           - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - run: rustup toolchain install 1.91.1 --profile minimal --component clippy,rustfmt
@@ -40,9 +40,8 @@ jobs:
           "$py" scripts/control_smoke.py "$out/wakey-bridge$suffix" "$out/wakey-agent$suffix"
           mkdir dist
           if [[ "$RUNNER_OS" = Windows ]]; then
-            cp "$out"/wakey-{bridge,agent}.exe dist/
-            cp deploy/desktop/{Start-Wakey.bat,README.txt,agent.example.json} devices.example.json dist/
-            python scripts/setup_smoke.py dist/wakey-bridge.exe dist/wakey-agent.exe
+            cp deploy/desktop/Start-Wakey.bat "$out/"
+            python scripts/setup_smoke.py "$out/wakey-bridge.exe" "$out/wakey-agent.exe"
           elif [[ "$RUNNER_OS" = Linux ]]; then
             name="${{ matrix.name }}"
             python3 scripts/setup_smoke.py "$out/wakey-bridge" "$out/wakey-agent"
@@ -50,6 +49,33 @@ jobs:
           else
             tar -czf dist/wakey-${{ matrix.name }}.tar.gz -C "$out" wakey-bridge wakey-agent
           fi
+      - name: Build and test single-file Windows desktop
+        if: runner.os == 'Windows'
+        working-directory: apps/windows
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          cargo +1.91.1 fmt --all --check
+          cargo +1.91.1 test --release --locked --target ${{ matrix.target }}
+          cargo +1.91.1 build --release --locked --target ${{ matrix.target }}
+          Copy-Item "../../target/${{ matrix.target }}/release/wakey-desktop.exe" ../../dist/Wakey.exe
+      - name: Launch the packaged window and capture a test frame
+        if: runner.os == 'Windows'
+        timeout-minutes: 2
+        run: |
+          $process = Start-Process -FilePath "$PWD/dist/Wakey.exe" -ArgumentList '--ui-smoke' -NoNewWindow -PassThru
+          if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'GUI timeout' }
+          if ($process.ExitCode -ne 0) { throw "GUI exited with $($process.ExitCode)" }
+          Move-Item dist/wakey-window.png wakey-window.png
+          if ((Get-ChildItem -Force dist).Count -ne 1) { throw 'Expected just Wakey.exe' }
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: preview-${{ matrix.name }}
+          path: wakey-window.png
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: wakey-${{ matrix.name }}

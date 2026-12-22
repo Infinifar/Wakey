@@ -57,11 +57,21 @@ docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docke
 <a id="desktop"></a>
 ## 电脑端
 
-桥接端为命令行常驻程序。直接使用预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
+Windows 提供单文件图形版。各平台也保留命令行常驻程序。直接使用预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
 
 ### Windows 10/11 x64 与 Windows 11 ARM64
 
-Intel、AMD 的 64 位电脑选 `amd64`，Windows 11 ARM 设备选 `arm64`。新版 CI 包完整解压到个人私有目录，双击 `Start-Wakey.bat`，按提示生成配置。选 1 启动被控端模拟模式，选 2 启动桥接，选 3 并确认后启用已授权的真实操作。详见[随包说明](../deploy/desktop/README.txt)。已有配置和密钥会沿用。若只需手机在同一局域网直接发唤醒包，电脑无需运行服务。
+Intel 和 AMD 64 位电脑选 `wakey-windows-amd64`，Windows 11 ARM 设备选 `wakey-windows-arm64`。使用支持 DirectX 12 的系统和显卡驱动。新版 CI 压缩包只有 `Wakey.exe`。请先解压到当前用户独占、可写的本地目录，再双击启动。程序不会自动开启任何监听端口。
+
+1. **本机控制** 选择设备 ID，检查自动建议的网卡地址和端口。使用 VPN 或多网卡时，确认填写实际的局域网 IP。默认只勾选锁屏，并开启模拟模式。保存后将控制密钥复制到手机，按[配对指南](control.md)配置桥接。测试通过后停止模拟，取消模拟模式，重新启动并确认才能执行真实操作。
+2. **唤醒桥接** 填写设备 ID、目标 MAC 和网段广播地址，需要控制时再填写被控电脑的 IP 和端口。可添加多台设备。点击「发送唤醒包」可直接发包。「保存并启动」会在 `127.0.0.1:8787` 开启桥接。手机通过本机的 HTTPS 反向代理连接，使用单独的桥接令牌。
+3. 可以同时运行两项服务。运行时先停止对应服务再修改配置。最小化保持运行，退出程序停止两项服务。每次重新打开，真实操作都需要重新确认。
+
+**迁移旧版**　先关闭旧进程。把新版 EXE 放入原配置目录，可继续使用 `agent.json`、`control.key`、`devices.json` 和 `bridge.token`。首次保存时只生成缺少的密钥。不要在共享文件夹或同步盘里保存这些文件。不要把程序所在目录整体发给别人。
+
+从 Windows 源码构建时使用 Rust 1.91.1 MSVC 和 Windows SDK。在 `apps/windows` 中执行 `cargo test --release --locked` 和 `cargo build --release --locked`，将生成的 `target/release/wakey-desktop.exe` 重命名为 `Wakey.exe` 即可。图形版有独立的 Cargo 工作区，Docker 和路由器构建无需安装图形依赖。
+
+#### 旧版和命令行用法
 
 原 v0.4.0 ZIP 里的两个 EXE 为控制台程序。直接双击时，Agent 缺少模式参数，Bridge 在没有配置时也会退出。旧版请在 PowerShell 中切换到解压目录，再按下方步骤启动桥接，或按[配对指南](control.md)启动 Agent。若旧版提示缺少 VCRUNTIME140.dll，请从微软安装匹配架构的 Visual C++ 运行库。新版 CI 已静态链接该运行库。
 

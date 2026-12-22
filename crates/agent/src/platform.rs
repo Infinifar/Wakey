@@ -88,10 +88,13 @@ fn command(action: Action) -> Command {
 }
 
 pub fn execute(action: Action) -> io::Result<bool> {
-    command(action)
-        .stdin(Stdio::null())
-        .status()
-        .map(|s| s.success())
+    let mut cmd = command(action);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    cmd.stdin(Stdio::null()).status().map(|s| s.success())
 }
 
 #[cfg(all(test, target_os = "linux"))]
