@@ -15,7 +15,7 @@
   <a href="LICENSE">MIT 许可证</a>
 </p>
 
-Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手机可以直接向电脑发送唤醒包。出门后，手机通过 HTTPS 连接家中常开的 Docker 服务、OpenWrt 路由器或电脑，由它在本地网络发包。
+Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手机可以直接向电脑发送唤醒包。出门后，手机通过 HTTPS 连接家中常开的飞牛 NAS、Docker 服务、OpenWrt 路由器或电脑，由它在本地网络发包。
 
 - **Android 12–17** 支持[局域网发现](docs/deployment.md#discovery)、多桥接分组、[双向 TLS](docs/mtls.md)、设置备份和 13 种语言。蓝色眨眼图标将电源键融入笑脸，可在[设置中切换为系统配色](docs/android.md#图标配色)。
 - **远程控制** 由目标电脑上的 `wakey-agent` 执行。按设备授权，操作前确认目标。首次配置可用模拟模式验证。[配对指南](docs/control.md)
@@ -43,9 +43,12 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
 | 使用场景 | 手机配置 | 家中需要运行的组件 |
 | --- | --- | --- |
 | 同一广播域 | 局域网直发，填 MAC、IPv4 广播地址和 UDP 端口 | 无 |
+| 飞牛 fnOS | 桥接，填 HTTPS 地址和设备 ID | [原生 FPK 测试包构建及安装指南](deploy/fnos/README.md) |
 | Linux NAS 或小主机 | 桥接，填 HTTPS 地址和设备 ID | [Docker Compose](docs/deployment.md#docker) |
 | OpenWrt 路由器 | 同上 | [LuCI 插件和 procd 服务](deploy/openwrt/README.md) |
 | 另一台常开电脑 | 同上 | [Windows、Linux 或 macOS 桥接程序](docs/deployment.md#desktop) |
+
+**Windows 快速启动**　新版 CI 压缩包完整解压后双击 `Start-Wakey.bat`。被控电脑选 1 先模拟测试，常开桥接主机选 2。已经用 NAS 桥接时，电脑只需按需启动 Agent。旧版 v0.4.0 的 ZIP 仅含两个命令行程序，详见 [Windows 说明](docs/deployment.md#desktop)。
 
 先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
 
@@ -92,6 +95,7 @@ python3 scripts/check-locales.py
 | [crates/bridge](crates/bridge) | Axum、Tokio，配置校验、鉴权、冷却和 UDP 发送 |
 | [deploy/docker](deploy/docker) | 多阶段镜像、MCP 客户端配置和 Caddy 示例，根目录提供 Compose |
 | [deploy/openwrt](deploy/openwrt) | OpenWrt SDK 包、UCI、procd、LuCI 和权限配置 |
+| [deploy/fnos](deploy/fnos) | 飞牛 fnOS 原生服务、配置向导和应用生命周期 |
 | [deploy/desktop](deploy/desktop) | 电脑端常驻服务示例，复用同一 Rust 可执行文件 |
 | [scripts](scripts) | HTTP、MCP 回环测试和语言资源校验 |
 

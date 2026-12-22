@@ -1,6 +1,6 @@
 # 桥接部署与接口
 
-先确定一台常在线、能向目标电脑所在网段广播的主机。Docker 和电脑版使用同一份配置。路由器用户可直接查看 [OpenWrt 指南](../deploy/openwrt/README.md)。
+先确定一台常在线、能向目标电脑所在网段广播的主机。Docker 和电脑版使用同一份配置。飞牛 NAS 用户可直接查看 [fnOS 原生包指南](../deploy/fnos/README.md)，路由器用户可直接查看 [OpenWrt 指南](../deploy/openwrt/README.md)。
 
 ## 准备设备和令牌
 
@@ -61,7 +61,11 @@ docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docke
 
 ### Windows 10/11 x64 与 Windows 11 ARM64
 
-以下命令在仓库根目录的 PowerShell 中执行。生成令牌后请限制文件访问权限，手动编辑设备信息再启动。使用已编译的独立程序时将最后一行改成 `.\wakey-bridge.exe`。
+Intel、AMD 的 64 位电脑选 `amd64`，Windows 11 ARM 设备选 `arm64`。新版 CI 包完整解压到个人私有目录，双击 `Start-Wakey.bat`，按提示生成配置。选 1 启动被控端模拟模式，选 2 启动桥接，选 3 并确认后启用已授权的真实操作。详见[随包说明](../deploy/desktop/README.txt)。已有配置和密钥会沿用。若只需手机在同一局域网直接发唤醒包，电脑无需运行服务。
+
+原 v0.4.0 ZIP 里的两个 EXE 为控制台程序。直接双击时，Agent 缺少模式参数，Bridge 在没有配置时也会退出。旧版请在 PowerShell 中切换到解压目录，再按下方步骤启动桥接，或按[配对指南](control.md)启动 Agent。若旧版提示缺少 VCRUNTIME140.dll，请从微软安装匹配架构的 Visual C++ 运行库。新版 CI 已静态链接该运行库。
+
+以下手动配置命令在仓库根目录的 PowerShell 中执行。生成令牌后请限制文件访问权限，手动编辑设备信息再启动。使用已编译的独立程序时将最后一行改成 `.\wakey-bridge.exe`。
 
 ```powershell
 Copy-Item devices.example.json devices.json

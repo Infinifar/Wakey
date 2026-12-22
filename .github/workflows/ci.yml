@@ -26,6 +26,8 @@ jobs:
       - run: rustup target add --toolchain 1.91.1 ${{ matrix.target }}
       - run: cargo +1.91.1 build --locked --release --workspace --target ${{ matrix.target }}
         env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
       - name: Test packaged binaries without executing power operations
@@ -39,8 +41,11 @@ jobs:
           mkdir dist
           if [[ "$RUNNER_OS" = Windows ]]; then
             cp "$out"/wakey-{bridge,agent}.exe dist/
+            cp deploy/desktop/{Start-Wakey.bat,README.txt,agent.example.json} devices.example.json dist/
+            python scripts/setup_smoke.py dist/wakey-bridge.exe dist/wakey-agent.exe
           elif [[ "$RUNNER_OS" = Linux ]]; then
             name="${{ matrix.name }}"
+            python3 scripts/setup_smoke.py "$out/wakey-bridge" "$out/wakey-agent"
             python3 scripts/package-linux.py "${name#linux-}" "$out" dist
           else
             tar -czf dist/wakey-${{ matrix.name }}.tar.gz -C "$out" wakey-bridge wakey-agent
@@ -50,6 +55,26 @@ jobs:
           name: wakey-${{ matrix.name }}
           path: dist/
           if-no-files-found: error
+      - name: Test native fnOS package locally without publishing it
+        if: runner.os == 'Linux'
+        run: |
+          name="${{ matrix.name }}"
+          arch="${name#linux-}"
+          tool=amd64
+          sha=f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269
+          if [[ "$arch" = arm64 ]]; then
+            tool=arm
+            sha=443a8020576e415f753f1e9ef672ab168b00c9de8530f50d25fd8707797190ce
+          fi
+          if ! command -v convert >/dev/null && ! command -v magick >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends imagemagick
+          fi
+          curl --fail --location --retry 3 --max-time 90 "https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-$tool" -o "$RUNNER_TEMP/fnpack"
+          echo "$sha  $RUNNER_TEMP/fnpack" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/fnpack"
+          python3 scripts/package-fnos.py "$arch" target/${{ matrix.target }}/release/wakey-bridge "$RUNNER_TEMP" --fnpack "$RUNNER_TEMP/fnpack" --nosign
+          python3 scripts/fnos_smoke.py "$RUNNER_TEMP"/wakey-fnos-*.fpk
       - if: runner.os == 'Linux'
         run: |
           cargo +1.91.1 build --locked --features mcp

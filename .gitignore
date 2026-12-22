@@ -24,3 +24,7 @@ local.properties
 
 __pycache__/
 *.pyc
+
+/deploy/desktop/agent.json
+/deploy/desktop/devices.json
+/deploy/desktop/bridge.token

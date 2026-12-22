@@ -13,7 +13,7 @@ use tokio::{
     net::TcpListener,
     sync::{Mutex, Semaphore},
 };
-use wakey_control::{Action, Outcome, Session, parse_key, private_endpoint, valid_id};
+use wakey_control::{Action, Outcome, Session, console, parse_key, private_endpoint, valid_id};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,15 +54,8 @@ impl Agent {
     }
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() -> Result<()> {
-    let simulate = match env::args().skip(1).collect::<Vec<_>>().as_slice() {
-        [mode] if mode == "--dry-run" => true,
-        [mode] if mode == "--enable" => false,
-        _ => anyhow::bail!("usage: wakey-agent --dry-run | --enable"),
-    };
-    let config: Settings =
-        serde_json::from_str(&fs::read_to_string("agent.json").context("read agent.json")?)?;
+fn settings(json: &str) -> Result<Settings> {
+    let config: Settings = serde_json::from_str(json)?;
     ensure!(
         valid_id(&config.id) && !config.allow.is_empty(),
         "check id and allowed actions"
@@ -71,11 +64,53 @@ async fn main() -> Result<()> {
         private_endpoint(config.listen),
         "bind an explicit private IPv4 address and port >= 1024"
     );
+    Ok(config)
+}
+
+fn setup() -> Result<()> {
+    eprintln!("Wakey · 被控电脑  {}", env::current_dir()?.display());
+    if !std::path::Path::new("agent.json").try_exists()? {
+        let id = console::prompt("设备 ID，与桥接端保持一致", "desk")?;
+        let ip = console::prompt("本机局域网 IPv4，可用 ipconfig 查看", "填写本机地址")?;
+        let json = serde_json::json!({
+            "id": id, "listen": format!("{ip}:8788"), "allow": ["lock"]
+        })
+        .to_string();
+        settings(&json)?;
+        console::save_new("agent.json", &json)?;
+    }
+    console::ensure_secret("control.key")
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    console::finish(run().await)
+}
+
+async fn run() -> Result<()> {
+    let args = env::args().skip(1).collect::<Vec<_>>();
+    let setup_only = args == ["--setup"];
+    let simulate = match args.as_slice() {
+        [mode] if mode == "--dry-run" => true,
+        [mode] if mode == "--enable" => false,
+        _ if setup_only || console::interactive() => {
+            setup()?;
+            true
+        }
+        _ => anyhow::bail!("usage: wakey-agent --setup | --dry-run | --enable"),
+    };
+    let config = settings(&fs::read_to_string("agent.json").context("read agent.json")?)?;
     let key = parse_key(
         fs::read_to_string("control.key")
             .context("read control.key")?
             .trim(),
     )?;
+    if setup_only {
+        return Ok(());
+    }
+    if console::interactive() {
+        eprintln!("模拟模式，不执行电源操作。按 Ctrl+C 停止。");
+    }
     let listener = TcpListener::bind(config.listen).await?;
     eprintln!(
         "Wakey agent {} listening on {} (dry run: {simulate})",

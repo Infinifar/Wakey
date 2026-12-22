@@ -1,0 +1,32 @@
+# Sourced by cmd/main under the lifecycle lock. Validate before replacing live files.
+[[ "${wizard_id:-}" =~ ^[a-zA-Z0-9_-]{1,48}$ ]] || fail "请检查设备 ID"
+[[ "${wizard_mac:-}" =~ ^[a-fA-F0-9:-]{17}$ ]] || fail "请输入完整的目标 MAC 地址"
+[[ "${wizard_destination:-}" =~ ^[0-9.]+:[0-9]+$ ]] || fail "请填写广播地址和端口"
+if [[ -n "${wizard_control:-}" && ! "$wizard_control" =~ ^[0-9.]+:[0-9]+$ ]]; then
+    fail "请检查被控电脑的 IP 和端口"
+fi
+if [[ -z "${wizard_token:-}" && -s "$token" ]]; then
+    wizard_token=$(<"$token")
+fi
+[[ "${wizard_token:-}" =~ ^[0-9a-fA-F]{64}$ ]] || fail "桥接令牌需要 64 个十六进制字符"
+
+stage=$(mktemp -d "$TRIM_PKGETC/.setup.XXXXXXXX")
+trap 'rm -f "$stage/devices.json" "$stage/bridge.token"; rmdir "$stage"' EXIT
+{
+    printf '[{"id":"%s","mac":"%s","destination":"%s"' "$wizard_id" "$wizard_mac" "$wizard_destination"
+    if [[ -n "${wizard_control:-}" ]]; then printf ',"control":"%s"' "$wizard_control"; fi
+    printf '}'
+    if [[ -n "${wizard_extra:-}" ]]; then printf ',%s' "$wizard_extra"; fi
+    printf ']\n'
+} > "$stage/devices.json"
+printf '%s\n' "$wizard_token" > "$stage/bridge.token"
+env -i WAKEY_DEVICES="$stage/devices.json" WAKEY_TOKEN_FILE="$stage/bridge.token" \
+    "$binary" --check-config >/dev/null 2>&1 || fail "设备校验失败，请检查 MAC、地址、端口、附加设备格式及重复 ID"
+restart=false
+if running; then restart=true; fi
+mv -f "$stage/devices.json" "$devices"
+mv -f "$stage/bridge.token" "$token"
+if "$restart"; then
+    stop_bridge
+    start_bridge
+fi

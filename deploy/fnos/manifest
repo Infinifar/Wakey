@@ -1,0 +1,12 @@
+appname=wakey
+version=@VERSION@
+display_name=Wakey
+desc=在局域网内唤醒电脑，通过配对的 Wakey Agent 控制电源。通过本机 HTTPS 反向代理接入手机。
+platform=@PLATFORM@
+source=thirdparty
+maintainer=Infinifar
+maintainer_url=https://github.com/Infinifar/Wakey
+ctl_stop=true
+service_port=8787
+checkport=true
+disable_authorization_path=true

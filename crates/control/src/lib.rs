@@ -1,6 +1,8 @@
 //! Single-command Noise session between a bridge and a paired desktop.
 //! Both sides bind the configured device ID into the handshake. No early data,
 //! command strings, queued jobs, retries, or persistent sessions.
+pub mod console;
+
 use anyhow::{Result, bail, ensure};
 use serde::Deserialize;
 use snow::{Builder, TransportState};
