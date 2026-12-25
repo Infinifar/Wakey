@@ -107,6 +107,8 @@ notepad.exe devices.json
 - **登录时启动**　在「设置与指南」勾选「登录 Mac 时打开 Wakey」。若系统需要确认，请打开「系统设置 → 通用 → 登录项」允许 Wakey。保存配置后，可以分别选择启动时开启桥接和模拟控制。真实操作授权不会跨启动保留。自启在当前用户登录后生效。
 - **配置与升级**　文件保存在 `~/Library/Application Support/Wakey/`，右上角文件夹按钮可直接打开。替换应用保留配置。从命令行版迁移时，先退出旧进程，再把已有的 `agent.json`、`control.key`、`devices.json` 和 `bridge.token` 移到这个私有目录。不要分享密钥文件。
 
+<img src="images/macos-settings.png" width="720" alt="Wakey 登录自启、服务启动选项和配对指南">
+
 #### 从源码打包
 
 在安装了 Xcode 和 rustup 的 Mac 上，从仓库根目录执行下列命令。构建单个架构时只需相应的 Rust 目标。

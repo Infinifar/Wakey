@@ -40,6 +40,11 @@ Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手�
 
 SwiftUI 原生应用内置 Rust 本机控制和唤醒桥接，支持同时运行。关闭窗口后仍可从菜单栏查看状态、唤醒设备。登录自启和两项服务的启动选项可以单独设置。
 
+<p>
+  <img src="docs/images/macos-computer.png" width="440" alt="macOS 本机控制，深色主题下的远程操作权限和模拟模式">
+  <img src="docs/images/macos-bridge.png" width="440" alt="macOS 唤醒桥接，浅色主题下的设备与网络配置">
+</p>
+
 ### Linux · Omarchy 4.6
 
 Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加与选择设备、启动本地桥接、唤醒、确认远程操作。可独立安装，Rust 服务无需图形环境。
