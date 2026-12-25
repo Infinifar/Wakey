@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "${1:-}" in
+    --bridge|--agent)
+        program="$base/usr/bin/wakey-${1#--}"
+        shift
+        exec "$program" "$@"
+        ;;
+esac
+unset QT_PLUGIN_PATH QML2_IMPORT_PATH QML_IMPORT_PATH
+exec "$base/usr/lib/wakey/python/bin/python3" -IB "$base/usr/share/wakey/launcher.py" --portable "$@"

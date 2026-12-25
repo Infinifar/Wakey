@@ -1,0 +1,37 @@
+# One source recipe for Arch Linux and Arch Linux ARM.
+pkgname=wakey-desktop-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Wakey Wake-on-LAN desktop panel, bridge and optional control agent"
+url="https://github.com/Infinifar/Wakey"
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('python>=3.11' 'pyside6' 'qt6-declarative' 'systemd' 'fontconfig')
+options=('!strip' '!debug')
+source=('launcher.py')
+sha256sums=('@LAUNCHER@')
+source_x86_64=("wakey-linux-amd64-$pkgver.tar.gz::$url/releases/download/v$pkgver/wakey-linux-amd64.tar.gz")
+source_aarch64=("wakey-linux-arm64-$pkgver.tar.gz::$url/releases/download/v$pkgver/wakey-linux-arm64.tar.gz")
+sha256sums_x86_64=('@AMD64@')
+sha256sums_aarch64=('@ARM64@')
+
+package() {
+    case "$CARCH" in
+        x86_64) local target=amd64 ;;
+        aarch64) local target=arm64 ;;
+        *) return 1 ;;
+    esac
+    local id=io.github.infinifar.Wakey
+    cd "$srcdir/wakey-linux-$target"
+    install -Dm755 -t "$pkgdir/usr/bin/" bin/wakey-bridge bin/wakey-agent
+    install -Dm644 -t "$pkgdir/usr/share/wakey/" panel/*.py panel/*.qml assets/launcher.png
+    cp -r assets/res "$pkgdir/usr/share/wakey/"
+    install -Dm644 "$srcdir/launcher.py" "$pkgdir/usr/share/wakey/launcher.py"
+    printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -IB /usr/share/wakey/launcher.py "$@"' > "$pkgdir/usr/bin/wakey-panel"
+    chmod 755 "$pkgdir/usr/bin/wakey-panel"
+    install -Dm644 "$id.desktop" "$pkgdir/usr/share/applications/$id.desktop"
+    install -Dm644 assets/launcher.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/$id.png"
+    install -Dm644 assets/wakey.service "$pkgdir/usr/lib/systemd/user/wakey.service"
+    sed -i 's|%h/.local/bin/|/usr/bin/|' "$pkgdir/usr/lib/systemd/user/wakey.service"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,13 @@
+Package: wakey
+Version: {version}-1
+Section: net
+Priority: optional
+Architecture: {arch}
+Maintainer: Infinifar <141352987+Infinifar@users.noreply.github.com>
+Homepage: https://github.com/Infinifar/Wakey
+Installed-Size: {size}
+Depends: libc6 (>= {glibc}), libstdc++6, libgcc-s1, libgl1, libegl1, libfontconfig1, libfreetype6, libdbus-1-3, libx11-6, libx11-xcb1, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libxcb-xkb1, libwayland-client0, libwayland-cursor0, libwayland-egl1, libzstd1, zlib1g, systemd
+Recommends: fontconfig, libpam-systemd
+Description: Wake-on-LAN desktop controller and local bridge
+ Qt Quick panel, Rust wake bridge and optional remote control agent.
+ Services are not started automatically during installation.

@@ -1,0 +1,7 @@
+# Linux CPython 3.12, x86_64 and aarch64 only. Verify both Qt wheels.
+PySide6-Essentials==6.9.3 \
+    --hash=sha256:c70d5544e892b201a677b615156fab6a0fef865e7fc287f55a0eae00a682e83f \
+    --hash=sha256:e22e517c592657e291c0cbe7d04078ab415cb225188d7e895f8f7adcdba755d2
+shiboken6==6.9.3 \
+    --hash=sha256:f3f5337a3a8fc660ba1462265bd9a2bdda9588f8d90fbc3d5ac4ce3134c11e59 \
+    --hash=sha256:f66e82510e3a3170a42e3ef865329559b69811ce83102ad1ee57920319427c10

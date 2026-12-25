@@ -1,0 +1,227 @@
+name: Linux desktop packages
+on:
+  release:
+    types: [published]
+  push:
+    branches: ['release/linux-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published version, e.g. v0.5.0'
+        required: true
+      publish:
+        type: boolean
+        default: false
+        description: Attach verified files and update the configured AUR repository
+permissions:
+  contents: read
+concurrency:
+  group: linux-packages-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      release_id: ${{ steps.meta.outputs.release_id }}
+    steps:
+      - id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+        run: |
+          tag="${TAG#release/linux-}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          jq -e --arg tag "$tag" '.tag_name == $tag and (.draft | not) and (.prerelease | not)' "$RUNNER_TEMP/release.json"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "release_id=$(jq -r .id "$RUNNER_TEMP/release.json")" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, arch: amd64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, arch: arm64, target: aarch64-unknown-linux-musl }
+    runs-on: ${{ matrix.os }}
+    env:
+      ARCH: ${{ matrix.arch }}
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ needs.version.outputs.tag }}
+          path: upstream
+          persist-credentials: false
+      - name: Resolve the tagged native archive or build it for a fresh release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          set -euo pipefail
+          python3 -c 'import os,tomllib; assert tomllib.load(open("upstream/Cargo.toml","rb"))["workspace"]["package"]["version"]==os.environ["VERSION"]'
+          mkdir dist
+          name="wakey-linux-$ARCH.tar.gz"
+          gh api "repos/$GITHUB_REPOSITORY/releases/${{ needs.version.outputs.release_id }}" > "$RUNNER_TEMP/assets.json"
+          if jq -e --arg name "$name" '.assets[] | select(.name==$name)' "$RUNNER_TEMP/assets.json" > "$RUNNER_TEMP/asset.json"; then
+            hash=$(jq -er '.digest | select(startswith("sha256:")) | .[7:]' "$RUNNER_TEMP/asset.json")
+            gh release download "$TAG" --pattern "$name" --dir dist --repo "$GITHUB_REPOSITORY"
+            echo "$hash  dist/$name" | sha256sum -c -
+          else
+            unset GH_TOKEN
+            rustup toolchain install 1.91.1 --profile minimal --target "$TARGET"
+            cd upstream
+            cargo +1.91.1 build --release --locked --target "$TARGET" -p wakey-agent -p wakey-bridge
+            python3 scripts/package-linux.py "$ARCH" "target/$TARGET/release" ../dist
+          fi
+      - name: Build self-contained Qt and Python distributions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          python3 scripts/package-linux-desktop.py "$ARCH" "$VERSION" "dist/wakey-linux-$ARCH.tar.gz" dist
+      - name: Launch both panels, test credential preservation and check loopback control
+        run: bash scripts/test-linux-desktop.sh "$ARCH" "$VERSION" dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.arch }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: archive-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  arch:
+    needs: [version, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: archive-*
+          path: build-arch
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Build an AUR source archive and both native Arch packages
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cp deploy/linux/aur/PKGBUILD.in deploy/linux/launcher.py scripts/package-arch.sh build-arch/
+          docker run --rm -v "$PWD/build-arch:/build" -w /build -e VERSION archlinux:base-devel bash -euc '
+            useradd --create-home builder
+            chown -R builder:builder /build
+            runuser -u builder -- env HOME=/home/builder bash package-arch.sh "$VERSION"'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-arch
+          path: |
+            build-arch/*.pkg.tar.zst
+            build-arch/*.src.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [version, arch]
+    if: github.event_name != 'workflow_dispatch' || (inputs.publish && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: dist
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Attach verified packages without replacing existing release files
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+          RELEASE_ID: ${{ needs.version.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$api" > "$RUNNER_TEMP/existing.json"
+          jq -e --arg v "$TAG" '.tag_name == $v and (.draft | not)' "$RUNNER_TEMP/existing.json"
+          files=(wakey-linux-{amd64,arm64}.tar.gz Wakey-"$VERSION"-{x86_64,aarch64}.AppImage
+                 wakey_"$VERSION"-1_{amd64,arm64}.deb wakey-desktop-bin-"$VERSION"-1-{aarch64,x86_64}.pkg.tar.zst
+                 wakey-desktop-bin-"$VERSION"-1.src.tar.gz)
+          sums="Wakey-Linux-$VERSION-SHA256SUMS"
+          sha256sum "${files[@]}" > "$sums"
+          sha256sum -c "$sums"
+          upload=()
+          for f in "${files[@]}" "$sums"; do
+            current=$(jq -r --arg f "$f" '.assets[] | select(.name==$f) | .digest' "$RUNNER_TEMP/existing.json")
+            if [[ -n "$current" ]]; then
+              test "$current" = "sha256:$(sha256sum "$f" | cut -d ' ' -f1)"
+            else
+              upload+=("$f")
+            fi
+          done
+          if (( ${#upload[@]} )); then
+            gh release upload "$TAG" "${upload[@]}" --repo "$GITHUB_REPOSITORY"
+          fi
+          for delay in 1 2 4 8 16; do
+            gh api "$api" | jq -r '.assets[] | select(.state=="uploaded") | [.name,.digest] | @tsv' > "$RUNNER_TEMP/assets"
+            valid=true
+            for f in "${files[@]}" "$sums"; do
+              grep -Fx "$(printf '%s\tsha256:%s' "$f" "$(sha256sum "$f" | cut -d ' ' -f1)")" "$RUNNER_TEMP/assets" || valid=false
+            done
+            if $valid; then exit 0; fi
+            sleep "$delay"
+          done
+          exit 1
+
+  aur:
+    needs: [version, publish]
+    runs-on: ubuntu-24.04
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-arch
+          digest-mismatch: error
+      - name: Publish the reviewed recipe when an AUR SSH identity is configured
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_KNOWN_HOSTS: ${{ secrets.AUR_KNOWN_HOSTS }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$AUR_SSH_PRIVATE_KEY" || -z "$AUR_KNOWN_HOSTS" ]]; then
+            echo '::notice::AUR upload skipped. Configure AUR_SSH_PRIVATE_KEY and AUR_KNOWN_HOSTS. The recipe is on GitHub Releases.'
+            exit 0
+          fi
+          umask 077
+          key="$RUNNER_TEMP/aur-key"
+          hosts="$RUNNER_TEMP/aur-hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > "$key"
+          printf '%s\n' "$AUR_KNOWN_HOSTS" > "$hosts"
+          unset AUR_SSH_PRIVATE_KEY AUR_KNOWN_HOSTS
+          export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts -i $key"
+          git clone ssh://aur@aur.archlinux.org/wakey-desktop-bin.git aur
+          tar -xzf "wakey-desktop-bin-$VERSION-1.src.tar.gz" -C aur --strip-components=1
+          git -C aur add PKGBUILD .SRCINFO launcher.py
+          if ! git -C aur diff --cached --quiet; then
+            git -C aur -c user.name=Infinifar -c user.email=141352987+Infinifar@users.noreply.github.com commit -m "Wakey $VERSION"
+            git -C aur push origin HEAD:master
+          fi
