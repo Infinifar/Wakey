@@ -13,6 +13,10 @@ on:
         type: boolean
         default: false
         description: Attach verified files and update the configured AUR repository
+      aur_only:
+        type: boolean
+        default: false
+        description: Sync only the existing release recipe to AUR (main branch only)
 permissions:
   contents: read
 concurrency:
@@ -41,6 +45,7 @@ jobs:
           echo "release_id=$(jq -r .id "$RUNNER_TEMP/release.json")" >> "$GITHUB_OUTPUT"
 
   linux:
+    if: inputs.aur_only != true
     needs: version
     timeout-minutes: 30
     strategy:
@@ -193,12 +198,34 @@ jobs:
   aur:
     needs: [version, publish]
     runs-on: ubuntu-24.04
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: >-
+      always() && !cancelled() && needs.version.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && inputs.aur_only && github.ref == 'refs/heads/main'))
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: desktop-arch
-          digest-mismatch: error
+      - name: Verify the source recipe from the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          src="wakey-desktop-bin-$VERSION-1.src.tar.gz"
+          gh api "repos/$GITHUB_REPOSITORY/releases/${{ needs.version.outputs.release_id }}" > "$RUNNER_TEMP/release.json"
+          digest=$(jq -er --arg src "$src" '.assets[] | select(.name == $src and .state == "uploaded") | .digest | select(startswith("sha256:")) | .[7:]' "$RUNNER_TEMP/release.json")
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$src"
+          echo "$digest  $src" | sha256sum -c -
+          mkdir recipe
+          for file in PKGBUILD .SRCINFO launcher.py; do
+            tar xOzf "$src" "wakey-desktop-bin/$file" > "recipe/$file"
+            test -s "recipe/$file"
+          done
+          grep -Fx 'pkgbase = wakey-desktop-bin' recipe/.SRCINFO
+          grep -Fx "pkgver=$VERSION" recipe/PKGBUILD
+          for arch in amd64 arm64; do
+            hash=$(jq -er --arg f "wakey-linux-$arch.tar.gz" '.assets[] | select(.name == $f) | .digest | .[7:]' "$RUNNER_TEMP/release.json")
+            grep -F "$hash" recipe/.SRCINFO
+          done
       - name: Publish the reviewed recipe when an AUR SSH identity is configured
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
@@ -219,7 +246,12 @@ jobs:
           unset AUR_SSH_PRIVATE_KEY AUR_KNOWN_HOSTS
           export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts -i $key"
           git clone ssh://aur@aur.archlinux.org/wakey-desktop-bin.git aur
-          tar -xzf "wakey-desktop-bin-$VERSION-1.src.tar.gz" -C aur --strip-components=1
+          if [[ -f aur/.SRCINFO ]]; then
+            grep -F 'url = https://github.com/Infinifar/Wakey' aur/.SRCINFO
+            previous=$(awk '$1 == "pkgver" { print $3; exit }' aur/.SRCINFO)
+            test "$(printf '%s\n%s\n' "$previous" "$VERSION" | sort -V | tail -1)" = "$VERSION"
+          fi
+          cp recipe/{PKGBUILD,.SRCINFO,launcher.py} aur/
           git -C aur add PKGBUILD .SRCINFO launcher.py
           if ! git -C aur diff --cached --quiet; then
             git -C aur -c user.name=Infinifar -c user.email=141352987+Infinifar@users.noreply.github.com commit -m "Wakey $VERSION"

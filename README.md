@@ -45,9 +45,13 @@ SwiftUI 原生应用内置 Rust 本机控制和唤醒桥接，支持同时运行
   <img src="docs/images/macos-bridge.png" width="440" alt="macOS 唤醒桥接，浅色主题下的设备与网络配置">
 </p>
 
-### Linux · Omarchy 4.6
+### Linux · AppImage、DEB 和 Arch Linux
 
-Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加与选择设备、启动本地桥接、唤醒、确认远程操作。可独立安装，Rust 服务无需图形环境。
+[下载 Linux 安装包](https://github.com/Infinifar/Wakey/releases/latest) · [安装、升级与校验](docs/linux.md)
+
+AMD64 和 ARM64 均可选择便携 AppImage、DEB、Arch 安装包或原有的 `tar.gz`。AppImage 与 DEB 自带 Python 和 Qt，Arch 包使用系统的 PySide6。AUR 构建文件放在 `wakey-desktop-bin-*.src.tar.gz` 中。
+
+Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。AppImage 退出时停止自己启动的桥接。DEB、Arch 和用户级安装由 systemd 管理桥接，关闭窗口后仍可运行。无桌面的服务器可直接使用 Rust 服务。
 
 <p>
   <img src="docs/images/omarchy-night.png" width="440" alt="Omarchy Tokyo Night 深色主题">
@@ -130,6 +134,7 @@ python3 scripts/check-locales.py
 | [deploy/docker](deploy/docker) | 多阶段镜像、MCP 客户端配置和 Caddy 示例，根目录提供 Compose |
 | [deploy/openwrt](deploy/openwrt) | OpenWrt SDK 包、UCI、procd、LuCI 和权限配置 |
 | [deploy/fnos](deploy/fnos) | 飞牛 fnOS 桌面界面、设备选择和应用生命周期 |
+| [deploy/linux](deploy/linux) | AppImage、DEB 和 AUR 构建文件与桌面启动器 |
 | [deploy/desktop](deploy/desktop) | 电脑端常驻服务示例，复用同一 Rust 可执行文件 |
 | [scripts](scripts) | HTTP、MCP 回环测试和语言资源校验 |
 

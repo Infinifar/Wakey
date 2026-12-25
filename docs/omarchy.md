@@ -1,8 +1,10 @@
 # Wakey · Omarchy 4.6
 
-Wakey 的 Qt 6 面板是独立的 Wayland 桌面窗口。依赖 PySide6 和 Qt Quick QML，与 Rust 桥接分别运行。关闭面板不会中断桥接。面板只连接当前电脑的 `127.0.0.1:8787`。无桌面的 Linux 主机可以直接运行 `bin/wakey-bridge`，无需 Qt。
+Wakey 的 Qt 6 面板是独立的 Wayland 桌面窗口。依赖 PySide6 和 Qt Quick QML，与 Rust 桥接分别运行。用户级安装的面板关闭后，systemd 桥接继续运行。面板只连接当前电脑的 `127.0.0.1:8787`。无桌面的 Linux 主机可以直接运行 `bin/wakey-bridge`，无需 Qt。
 
 ## 安装
+
+下文适用于 `tar.gz` 用户级安装。AppImage、DEB 和 Arch 包的安装方式与桥接生命周期见 [Linux 安装指南](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md)。
 
 `uname -m` 显示 `x86_64` 时选择 `linux-amd64`，显示 `aarch64` 时选择 `linux-arm64`。用普通用户解压对应的 tar.gz，进入解压后的目录运行以下命令。
 

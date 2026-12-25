@@ -4,6 +4,11 @@ set -euo pipefail
 version=$1
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 umask 022
+# Keep makepkg configuration isolated even when the script is run outside CI.
+export HOME
+HOME=$(mktemp -d)
+trap 'rm -f "$HOME/.makepkg.conf"; rmdir "$HOME" 2>/dev/null || true' EXIT
+unset XDG_CONFIG_HOME
 mkdir wakey-desktop-bin
 cp launcher.py wakey-desktop-bin/
 for arch in amd64 arm64; do
