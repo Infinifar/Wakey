@@ -45,7 +45,16 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
   <img src="docs/images/omarchy-latte.png" width="440" alt="Omarchy Catppuccin Latte 浅色主题">
 </p>
 
-以上截图由 Compose、egui 和 Qt Quick 使用示例设备和网络数据渲染。
+### 飞牛 fnOS 与 OpenWrt
+
+[飞牛桌面应用](deploy/fnos/README.md)可以从局域网设备列表自动填入 MAC 和广播地址，选择电脑后点击花形按钮唤醒。[LuCI 插件](deploy/openwrt/README.md)适配 Argon 亮暗主题，保留路由器原生的配置和保存流程。
+
+<p>
+  <img src="docs/images/fnos-dark.png" width="385" alt="飞牛桌面应用，深色主题">
+  <img src="docs/images/luci-argon-light.png" width="500" alt="OpenWrt 的 Wakey 配置页，Argon 亮色主题">
+</p>
+
+以上截图由应用界面使用示例设备和网络数据渲染。
 
 ## 选择唤醒方式
 

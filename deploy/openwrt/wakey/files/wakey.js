@@ -5,7 +5,7 @@
 return view.extend({
     render: function () {
         var map = new form.Map('wakey', 'Wakey',
-            _('Set up /etc/wakey.token and an HTTPS proxy to 127.0.0.1:8787 before enabling.'));
+            _('Create /etc/wakey.token before enabling the bridge. Use your own HTTPS endpoint for remote access.'));
         var bridge = map.section(form.NamedSection, 'main', 'bridge', _('Bridge'));
         var enabled = bridge.option(form.Flag, 'enabled', _('Enable'));
         enabled.rmempty = false;
@@ -17,7 +17,8 @@ return view.extend({
         nic.default = 'br-lan';
         nic.depends({ public_url: /.+/ });
 
-        var devices = map.section(form.GridSection, 'device', _('Devices'));
+        var devices = map.section(form.GridSection, 'device', _('Devices'),
+            _('For power controls, enter the private IPv4 address and port of the paired Wakey agent. Leave empty for wake only.'));
         devices.addremove = true;
         devices.anonymous = true;
         var id = devices.option(form.Value, 'id', _('Device ID'));
@@ -35,10 +36,21 @@ return view.extend({
         port.datatype = 'port';
         port.default = '9';
         port.rmempty = false;
-        var control = devices.option(form.Value, 'control', _('Desktop control endpoint'),
-            _('Optional private IPv4:port of the paired Wakey agent. Leave empty to disable power controls.'));
+        var control = devices.option(form.Value, 'control', _('Control address'));
         control.placeholder = '192.168.1.20:8788';
         control.datatype = 'ipaddrport';
-        return map.render();
+        // Keep the map directly under #view for theme layouts and native save/reset.
+        if (!document.getElementById('wakey-style')) {
+            document.head.appendChild(E('link', {
+                id: 'wakey-style', rel: 'stylesheet', href: L.resource('view/wakey.css')
+            }));
+        }
+        return map.render().then(function (root) {
+            if (document.documentElement.hasAttribute('data-argon-mode') ||
+                /\/argon(?:[-_][\w-]+)?\/?$/i.test(L.env.media)) {
+                root.classList.add('wakey-argon');
+            }
+            return root;
+        });
     }
 });

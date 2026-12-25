@@ -2,6 +2,17 @@
 
 一个 `wakey` 包包含原生 Rust 程序、procd 启动脚本、UCI 配置、LuCI 表单和 rpcd 权限。无 LuCI 时可以直接使用 UCI。默认禁用服务，不添加防火墙规则，不在 WAN 监听。以下打包流程以 OpenWrt 24.10.4 x86/64 SDK 为例。
 
+## LuCI 主题
+
+安装后打开「服务 → Wakey」。插件沿用 LuCI 的设备表格、编辑弹窗、保存应用和重置流程。使用 [Argon](https://github.com/jerrykuku/luci-theme-argon) 时，页面跟随主题的明暗模式、强调色、卡片间距和阴影。切换到 Bootstrap 后使用该主题的原生控件。样式仅作用于 Wakey 表单，无需修改或额外安装主题。
+
+<p>
+  <img src="../../docs/images/luci-argon-light.png" width="440" alt="LuCI Argon 亮色主题中的 Wakey 桥接配置和设备表格">
+  <img src="../../docs/images/luci-argon-dark.png" width="440" alt="LuCI Argon 暗色主题中的 Wakey 桥接配置和设备表格">
+</p>
+
+截图使用 OpenWrt 24.10.4 的 LuCI 静态资源、Argon 3.2.3 样式和模拟 UCI 配置。实际菜单取决于路由器上安装的应用。
+
 ## ARM64 安装包
 
 用 `opkg print-architecture` 确认路由器接受的架构，按输出匹配 IPK 文件名。OpenWrt 24.10.4 的参考构建如下。不要使用强制架构安装。其他固件或 APK 包管理器应使用对应 SDK 重新打包。
@@ -45,7 +56,7 @@ Makefile 打包已经编译好的程序。CPU 架构、ABI 和 SDK 必须一致�
 将 IPK 复制到路由器的 `/tmp`。以管理员在路由器执行安装，确认已生成专用的 `wakey` 用户和组。生成令牌需要 `openssl` 命令，也可以在可信电脑上生成后安全传入。已有密钥时不要覆盖。
 
 ```sh
-opkg install /tmp/wakey_0.4.0-r1_x86_64.ipk
+opkg install /tmp/wakey_0.4.0-r2_x86_64.ipk
 umask 077
 openssl rand -hex 32 > /etc/wakey.token
 chown root:wakey /etc/wakey.token

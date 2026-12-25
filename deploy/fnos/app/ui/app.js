@@ -1,7 +1,34 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 const editor = $("#editor"), settings = $("#settings"), form = $("#form");
-let state, neighbors = [], editing, timer;
+const wake = $("#wake"), devices = $("#devices");
+let state, selected, neighbors = [], editing, timer;
+const dark = matchMedia("(prefers-color-scheme: dark)");
+let userTheme;
+
+function theme() {
+  const isDark = userTheme ?? dark.matches;
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  const action = isDark ? "切换到浅色主题" : "切换到深色主题";
+  $("#theme").title = action;
+  $("#theme").setAttribute("aria-label", action);
+  $("#theme use").setAttribute("href", isDark ? "#icon-sun" : "#icon-moon");
+}
+$("#theme").onclick = () => {
+  userTheme = !(userTheme ?? dark.matches);
+  theme();
+};
+dark.addEventListener("change", theme);
+theme();
+
+// The same 12 lobes and inner/outer ratio as the Android wake button.
+const outline = [];
+for (let i = 0; i < 240; i++) {
+  const a = i * Math.PI / 120;
+  const r = 200 * (0.475 + 0.022 * Math.cos(12 * a));
+  outline.push((100 + r * Math.cos(a)).toFixed(2) + "," + (100 + r * Math.sin(a)).toFixed(2));
+}
+$("#petals").setAttribute("d", "M" + outline.join(" ") + "Z");
 
 async function api(path, method = "GET", data) {
   const headers = { "X-Wakey-UI": "1" };
@@ -9,7 +36,10 @@ async function api(path, method = "GET", data) {
   const response = await fetch("/app/wakey/api/" + path, {
     method, headers, body: JSON.stringify(data), cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout?.(10000)
-  }).catch(() => { throw new Error("连接中断，请检查 Wakey 服务并刷新页面。"); });
+  }).catch(() => {
+    connectionFailed();
+    throw new Error("连接中断，请检查 Wakey 服务并刷新页面。");
+  });
   if (!response.ok) {
     if (response.status === 429) throw new Error("刚刚发送过唤醒包，请稍后再试。");
     if (response.status === 404) throw new Error("找不到设备，请刷新页面。");
@@ -20,7 +50,17 @@ async function api(path, method = "GET", data) {
     }
     throw new Error("操作失败，请重新打开 Wakey 后重试。");
   }
-  if (response.status !== 204) return response.json();
+  const result = response.status === 204 ? undefined : await response.json();
+  if ($("#error").hidden || path === "state") {
+    $("#status").classList.remove("failed");
+    $("#status").textContent = "在线";
+  }
+  return result;
+}
+
+function connectionFailed() {
+  $("#status").classList.add("failed");
+  $("#status").textContent = "连接失败";
 }
 
 function message(node, text) {
@@ -38,47 +78,89 @@ function normalize(mac) {
   return mac.trim().replaceAll("-", ":").toUpperCase();
 }
 
-function render(next) {
+function selectDevice(device) {
+  selected = device;
+  const index = state.devices.indexOf(device);
+  const previous = devices.querySelector('[aria-pressed="true"]');
+  if (previous) previous.setAttribute("aria-pressed", "false");
+  const row = devices.children[index];
+  row.setAttribute("aria-pressed", "true");
+  // Keep the selection in view without moving the fnOS desktop iframe.
+  const list = devices.getBoundingClientRect(), rect = row.getBoundingClientRect();
+  if (rect.top < list.top) devices.scrollTop += rect.top - list.top;
+  if (rect.bottom > list.bottom) devices.scrollTop += rect.bottom - list.bottom;
+  if (rect.left < list.left) devices.scrollLeft += rect.left - list.left;
+  if (rect.right > list.right) devices.scrollLeft += rect.right - list.right;
+  const [ip, port] = device.destination.split(":");
+  $("#selected").textContent = $("#selected").title = device.id;
+  $("#position").textContent = (index + 1) + " / " + state.devices.length;
+  $("#target-mac").textContent = normalize(device.mac);
+  $("#target-ip").textContent = ip;
+  $("#target-port").textContent = port;
+  $("#target-control").textContent = device.control || "未设置";
+  $("#switch").disabled = state.devices.length < 2;
+  $("#edit").setAttribute("aria-label", "编辑 " + device.id);
+  wake.setAttribute("aria-label", "唤醒 " + device.id);
+}
+
+function render(next, preferred = selected?.id) {
   state = next;
-  $("#count").hidden = false;
+  const empty = !state.devices.length;
+  $("#dashboard").hidden = $("#nearby").hidden = false;
+  $("#dashboard").classList.toggle("empty", empty);
+  $("#empty").hidden = $("#empty-pair").hidden = !empty;
+  $("#details").hidden = $("#saved").hidden = $("#manual").hidden = empty;
   $("#count").textContent = state.devices.length;
-  $("#empty").hidden = state.devices.length !== 0;
-  $("#devices").replaceChildren();
+  wake.querySelector(".glyph use").setAttribute("href", empty ? "#icon-plus" : "#icon-power");
+  wake.querySelector("span").textContent = empty ? "添加设备" : "唤醒";
+  devices.replaceChildren();
   for (const device of state.devices) {
-    const card = $("#device").content.firstElementChild.cloneNode(true);
-    card.querySelector("h3").textContent = device.id;
-    const [mac, dest, control] = card.querySelectorAll("dd");
-    mac.textContent = normalize(device.mac);
-    dest.textContent = device.destination;
-    control.textContent = device.control || "未设置";
-    const edit = card.querySelector(".edit"), wake = card.querySelector(".wake");
-    edit.setAttribute("aria-label", "编辑 " + device.id);
-    edit.onclick = () => openEditor(device);
-    wake.setAttribute("aria-label", "唤醒 " + device.id);
-    wake.onclick = async () => {
-      wake.disabled = true;
-      try {
-        await api("devices/" + encodeURIComponent(device.id) + "/wake", "POST");
-        toast("已向 " + device.id + " 发送唤醒包");
-      } catch (err) {
-        toast(err.message);
-      } finally {
-        wake.disabled = false;
-      }
-    };
-    $("#devices").append(card);
+    const row = $("#device").content.firstElementChild.cloneNode(true);
+    row.querySelector("b").textContent = row.title = device.id;
+    row.querySelector("code").textContent = device.control?.split(":")[0] || "WoL";
+    row.setAttribute("aria-pressed", "false");
+    row.onclick = () => selectDevice(device);
+    devices.append(row);
+  }
+  if (empty) {
+    selected = null;
+    wake.setAttribute("aria-label", "添加设备");
+  } else {
+    selectDevice(state.devices.find(d => d.id === preferred) || state.devices[0]);
   }
   showNeighbors();
 }
+
+$("#switch").onclick = () => {
+  selectDevice(state.devices[(state.devices.indexOf(selected) + 1) % state.devices.length]);
+};
+$("#edit").onclick = () => openEditor(selected);
+wake.onclick = async () => {
+  if (!selected) return openEditor(null);
+  const id = selected.id;
+  wake.disabled = true;
+  wake.setAttribute("aria-busy", "true");
+  wake.querySelector("span").textContent = "发送中…";
+  try {
+    await api("devices/" + encodeURIComponent(id) + "/wake", "POST");
+    toast("已向 " + id + " 发送唤醒包");
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    wake.removeAttribute("aria-busy");
+    wake.disabled = false;
+    wake.querySelector("span").textContent = selected ? "唤醒" : "添加设备";
+  }
+};
 
 function showNeighbors() {
   $("#neighbors").replaceChildren();
   for (const item of neighbors) {
     const row = $("#neighbor").content.firstElementChild.cloneNode(true);
     row.querySelector("b").textContent = item.ip;
-    row.querySelector("code").textContent = item.mac;
+    row.querySelector("code").textContent = normalize(item.mac);
     row.querySelector(".nic").textContent = item.interface;
-    if (state.devices.some(device => normalize(device.mac) === item.mac)) {
+    if (state.devices.some(device => normalize(device.mac) === normalize(item.mac))) {
       row.disabled = true;
       row.querySelector(".choose").textContent = "已添加";
     }
@@ -88,7 +170,9 @@ function showNeighbors() {
 }
 
 async function refresh() {
+  if ($("#refresh").disabled) return;
   $("#refresh").disabled = true;
+  $("#refresh").setAttribute("aria-busy", "true");
   $("#neighbors").replaceChildren();
   message($("#message"), "正在读取设备…");
   try {
@@ -100,6 +184,7 @@ async function refresh() {
   } finally {
     showNeighbors();
     $("#refresh").disabled = false;
+    $("#refresh").removeAttribute("aria-busy");
   }
 }
 
@@ -157,11 +242,11 @@ $("#mac").oninput = () => {
 };
 $("#destination").oninvalid = () => { $("#advanced").open = true; };
 
-async function save(devices, result) {
+async function save(devices, result, preferred) {
   const buttons = form.querySelectorAll("button");
   buttons.forEach(b => { b.disabled = true; });
   try {
-    render(await api("devices", "PUT", { revision: state.revision, devices }));
+    render(await api("devices", "PUT", { revision: state.revision, devices }), preferred);
     editor.close();
     toast(result);
   } catch (err) {
@@ -186,7 +271,7 @@ form.onsubmit = event => {
   const entry = { id, mac, destination: $("#destination").value.trim() };
   if ($("#control").value.trim()) entry.control = $("#control").value.trim();
   const devices = editing ? state.devices.map(d => d === editing ? entry : d) : [...state.devices, entry];
-  save(devices, editing ? "设备设置已保存" : "已添加 " + id);
+  save(devices, editing ? "设备设置已保存" : "已添加 " + id, id);
 };
 
 $("#remove").onclick = () => {
@@ -239,7 +324,7 @@ for (const dialog of [settings, editor]) {
   dialog.oncancel = event => { if (dialog.querySelector("button:disabled")) event.preventDefault(); };
 }
 settings.onclose = hideToken;
-$("#pair").onclick = () => settings.showModal();
+$("#empty-pair").onclick = $("#pair").onclick = () => settings.showModal();
 $("#reveal").onclick = () => $("#token").value ? hideToken() : tokenAction("reveal");
 $("#copy").onclick = () => tokenAction("copy");
 $("#rotate").onclick = () => {
@@ -248,9 +333,33 @@ $("#rotate").onclick = () => {
 $("#refresh").onclick = refresh;
 $("#manual").onclick = () => openEditor(null);
 
-api("state").then(data => {
-  render(data);
-  $("#status").hidden = false;
-  $("#manual").disabled = $("#pair").disabled = false;
+$("#discover").onclick = () => {
+  $("#nearby").scrollIntoView({ block: "start" });
+  $("#nearby h2").focus({ preventScroll: true });
   refresh();
-}).catch(err => message($("#error"), err.message));
+};
+
+async function reload() {
+  $("#dashboard").inert = $("#nearby").inert = true;
+  $("#manual").disabled = $("#empty-pair").disabled = $("#retry").disabled = true;
+  $("#reload").setAttribute("aria-busy", "true");
+  $("#status").textContent = "检测中";
+  try {
+    render(await api("state"));
+    $("#error").hidden = true;
+    $("#dashboard").inert = $("#nearby").inert = false;
+    $("#manual").disabled = $("#empty-pair").disabled = false;
+    refresh();
+  } catch (err) {
+    $("#error p").textContent = err.message;
+    $("#error").hidden = false;
+    connectionFailed();
+    $("#error").scrollIntoView({ block: "nearest" });
+  } finally {
+    $("#loading").hidden = true;
+    $("#retry").disabled = false;
+    $("#reload").removeAttribute("aria-busy");
+  }
+}
+$("#reload").onclick = $("#retry").onclick = reload;
+reload();
