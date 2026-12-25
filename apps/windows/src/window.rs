@@ -12,6 +12,16 @@ use winit::{
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+pub(crate) fn launcher_icon() -> image::ImageResult<egui::IconData> {
+    let png =
+        image::load_from_memory(include_bytes!("../../../docs/images/launcher.png"))?.into_rgba8();
+    Ok(egui::IconData {
+        width: png.width(),
+        height: png.height(),
+        rgba: png.into_raw(),
+    })
+}
+
 struct Desktop {
     window: Arc<Window>,
     surface: softbuffer::Surface<Arc<Window>, Arc<Window>>,
@@ -25,18 +35,12 @@ struct Desktop {
 impl Desktop {
     fn new(events: &ActiveEventLoop, preview: bool) -> Result<Self> {
         let ctx = Context::default();
-        let png = image::load_from_memory(include_bytes!("../../../docs/images/launcher.png"))?
-            .into_rgba8();
-        let icon = egui::IconData {
-            width: png.width(),
-            height: png.height(),
-            rgba: png.into_raw(),
-        };
+        let icon = launcher_icon()?;
         let viewport = egui::ViewportBuilder::default()
             .with_title("Wakey")
             .with_icon(icon.clone())
-            .with_inner_size([924., 678.])
-            .with_min_inner_size([776., 520.]);
+            .with_inner_size([984., 628.])
+            .with_min_inner_size([796., 520.]);
         let window = Arc::new(egui_winit::create_window(&ctx, events, &viewport)?);
         let display = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&display, window.clone())?;

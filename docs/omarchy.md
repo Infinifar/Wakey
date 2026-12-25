@@ -16,14 +16,14 @@ python3 install.py
 
 ## 使用
 
-1. 在 Omarchy 启动器搜索 **Wakey**，或执行 `wakey-panel`。使用 `Ctrl+N` 添加设备。填入设备 ID、有线网卡 MAC、IPv4 广播地址和 UDP 端口。保存后点确认，启动或重启本机的 `wakey.service`。
-2. 左栏选择电脑。顶部状态指示本地桥接是否可达。中央按钮发送唤醒包。`Ctrl+R` 重新加载主题和设备，文件夹按钮打开配置目录。手动修改 `devices.json` 后执行 `systemctl --user restart wakey.service` 使桥接同步。
+1. 在 Omarchy 启动器搜索 **Wakey**，或执行 `wakey-panel`。点击「添加设备」或使用 `Ctrl+N` 添加设备。填入设备 ID、有线网卡 MAC、IPv4 广播地址和 UDP 端口。保存后点确认，启动或重启本机的 `wakey.service`。
+2. 在左栏选择电脑，也可以用「所选设备」卡片上的双向箭头切换。核对网络信息后，点击左上方的花形按钮发送唤醒包。「桥接状态」只表示本地桥接是否可达，发包成功也无法确认目标电脑已经开机。`Ctrl+R` 重新加载主题和设备，文件夹按钮打开配置目录。手动修改 `devices.json` 后执行 `systemctl --user restart wakey.service` 使桥接同步。
 3. 远程关机等操作需在目标电脑单独运行 `wakey-agent`，并在添加设备时勾选远程控制、填入固定的电脑内网地址和端口。请先阅读控制指南，在 `--dry-run` 模式下完成验证。每次操作弹窗都需要输入该电脑的控制密钥。
 4. 如需登录时启动桥接，执行 `systemctl --user enable --now wakey.service`。若还需要手机接入，请根据部署指南单独配置 HTTPS 反向代理。
 
 ## 主题和 Hyprland
 
-按 [Omarchy 4.6.1 的主题切换实现](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-theme-set)，读取 `~/.local/state/omarchy/current/theme/colors.toml` 与 `current/theme.name`，兼容 XDG 和旧的 `~/.config/omarchy/current`。监听主题目录原子替换，缺失时回退到 Tokyo Night。只读取验证过的色值，不执行主题脚本。字体来自 `fc-match monospace`，跟随 [Omarchy 字体设置](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-font-current)。界面复用 Android 的 13 套文字资源。启用 Omarchy 的 Hyprland 会话后，目标代理优先走 [Omarchy 锁屏 IPC](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-system-lock)，其他 systemd 桌面使用 logind。
+按 [Omarchy 4.6.1 的主题切换实现](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-theme-set)，读取 `~/.local/state/omarchy/current/theme/colors.toml` 与 `current/theme.name`，兼容 XDG 和旧的 `~/.config/omarchy/current`。监听主题目录原子替换，缺失时回退到 Tokyo Night。只读取验证过的色值，不执行主题脚本。网络地址使用 `fc-match monospace` 选出的等宽字体，跟随 [Omarchy 字体设置](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-font-current)。界面复用 Android 的 13 套文字资源。启用 Omarchy 的 Hyprland 会话后，目标代理优先走 [Omarchy 锁屏 IPC](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-system-lock)，其他 systemd 桌面使用 logind。
 
 可选的聚焦或启动命令为 `omarchy-launch-or-focus 'io.github.infinifar.Wakey' -- wakey-panel`。无需替换 Omarchy Shell、编辑主题钩子或修改原有快捷键。
 

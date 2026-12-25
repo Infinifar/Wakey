@@ -27,6 +27,15 @@ Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手�
   <img src="docs/images/bridge-en.png" width="270" alt="英文浅色主题，显示桥接服务归属和 mTLS">
 </p>
 
+### Windows · 本机控制与唤醒桥接
+
+在「本机控制」中选择允许手机执行的操作，默认开启模拟模式。在「唤醒桥接」中选择设备，点击花形按钮发送唤醒包。右上角可切换深浅主题。
+
+<p>
+  <img src="docs/images/windows-computer.png" width="440" alt="Windows 本机控制，深色主题下的操作权限和模拟模式">
+  <img src="docs/images/windows-bridge.png" width="440" alt="Windows 唤醒桥接，浅色主题下的设备选择和网络参数">
+</p>
+
 ### Linux · Omarchy 4.6
 
 Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加与选择设备、启动本地桥接、唤醒、确认远程操作。可独立安装，Rust 服务无需图形环境。
@@ -36,7 +45,7 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
   <img src="docs/images/omarchy-latte.png" width="440" alt="Omarchy Catppuccin Latte 浅色主题">
 </p>
 
-以上为 Compose 和 Qt Quick 测试渲染，使用示例设备和网络数据。
+以上截图由 Compose、egui 和 Qt Quick 使用示例设备和网络数据渲染。
 
 ## 选择唤醒方式
 

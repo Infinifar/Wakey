@@ -4,7 +4,7 @@ use crate::{
     widgets::*,
 };
 use anyhow::Result;
-use egui::{Color32 as Color, Context, Frame, Layout, Ui, vec2};
+use egui::{Align2, Context, FontId, Frame, Rect, Ui, UiBuilder, vec2};
 use std::{
     path::PathBuf,
     time::{Duration, Instant},
@@ -20,7 +20,7 @@ pub struct App {
     simulate: bool,
     page: Page,
     confirm: Option<Confirm>,
-    message: Option<(String, Color)>,
+    message: Option<(String, Feedback)>,
     load_error: [Option<String>; 2],
     logo: egui::TextureHandle,
     lang: Language,
@@ -28,6 +28,13 @@ pub struct App {
     last_wake: Option<Instant>,
     pub preview: bool,
     pub bridge_preview: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Feedback {
+    Success,
+    Error,
+    Info,
 }
 
 #[derive(Clone, Copy)]
@@ -50,7 +57,7 @@ impl App {
         );
         let computer = if preview {
             Ok(Computer {
-                id: "desk".into(),
+                id: "LEGION16".into(),
                 listen: "192.168.1.20:8788".into(),
                 allow: vec!["lock".into()],
             })
@@ -59,8 +66,8 @@ impl App {
         };
         let devices = if preview {
             Ok(vec![Device {
-                id: "desk".into(),
-                mac: "02:AB:CD:EF:01:23".into(),
+                id: "LEGION16".into(),
+                mac: "02:83:41:CA:0A:5A".into(),
                 destination: "192.168.1.255:9".into(),
                 control: "192.168.1.20:8788".into(),
             }])
@@ -94,10 +101,10 @@ impl App {
 
     fn report(&mut self, result: Result<()>, ok: &str) {
         self.message = Some(match result {
-            Ok(()) => (ok.to_owned(), GREEN),
+            Ok(()) => (ok.to_owned(), Feedback::Success),
             Err(e) => (
                 format!("{}  {e:#}", self.lang.get("操作失败", "Error")),
-                RED,
+                Feedback::Error,
             ),
         });
     }
@@ -129,156 +136,474 @@ impl App {
         self.report(result, self.lang.get("正在启动…", "Starting…"));
     }
 
-    fn sidebar(&mut self, ui: &mut Ui) {
-        let lang = self.lang;
-        ui.set_width(184.);
-        ui.horizontal(|ui| {
-            ui.image((self.logo.id(), vec2(44., 44.)));
-            ui.label(text("Wakey", 26., INK).strong());
-        });
-        ui.add_space(26.);
-        let previous = self.page;
-        nav(
-            ui,
-            lang.get("本机控制", "This PC"),
-            Page::Computer,
-            &mut self.page,
+    fn header(&mut self, ui: &mut Ui, bar: Rect) {
+        let c = Palette::of(ui);
+        let l = self.lang;
+        let w = bar.width();
+        let p = ui.painter();
+        p.image(
+            self.logo.id(),
+            area(bar, 0., 3., 42., 42.),
+            Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1., 1.)),
+            egui::Color32::WHITE,
         );
-        nav(
-            ui,
-            lang.get("唤醒桥接", "Wake bridge"),
-            Page::Bridge,
-            &mut self.page,
+        p.text(
+            bar.left_center() + vec2(52., 0.),
+            Align2::LEFT_CENTER,
+            "Wakey",
+            FontId::proportional(26.),
+            c.ink,
         );
-        nav(
+        let tabs = [
+            (Page::Computer, "computer", l.get("本机控制", "This PC")),
+            (Page::Bridge, "network", l.get("唤醒桥接", "Wake bridge")),
+            (Page::Guide, "guide", l.get("连接指南", "Guide")),
+        ];
+        let tw = ((w - 314.) / 3.).clamp(122., 148.);
+        let group = Rect::from_center_size(bar.center(), vec2(3. * tw + 8., 48.));
+        p.rect_filled(group, 24., c.surface);
+        for (idx, (page, glyph, title)) in tabs.into_iter().enumerate() {
+            let r = area(group, 4. + tw * idx as f32, 4., tw, 40.);
+            let resp = hit(ui, r, title);
+            if resp.clicked() && self.page != page {
+                self.page = page;
+                self.message = None;
+            }
+            let active = page == self.page;
+            let ink = if active { c.primary } else { c.muted };
+            let p = ui.painter();
+            if active || resp.hovered() {
+                p.rect_filled(r, 20., if active { c.container } else { c.inset });
+            }
+            let galley = p.layout_no_wrap(title.to_string(), FontId::proportional(15.), ink);
+            let x = r.center().x - (galley.size().x + 29.) / 2.;
+            icon(p, egui::pos2(x + 10., r.center().y), glyph, 20., ink);
+            p.galley(
+                egui::pos2(x + 29., r.center().y - galley.size().y * 0.5),
+                galley,
+                ink,
+            );
+            focus(ui, &resp, 20.);
+        }
+        if tool(
             ui,
-            lang.get("连接指南", "Connection guide"),
-            Page::Guide,
-            &mut self.page,
-        );
-        if self.page != previous {
+            area(bar, w - 40., 4., 40., 40.),
+            "folder",
+            l.get("打开配置目录", "Open config folder"),
+        ) {
+            let result = std::process::Command::new(
+                PathBuf::from(
+                    std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()),
+                )
+                .join("explorer.exe"),
+            )
+            .arg(&self.dir)
+            .spawn();
+            if let Err(e) = result {
+                self.report(Err(e.into()), "");
+            }
+        }
+        let dark = ui.visuals().dark_mode;
+        if tool(
+            ui,
+            area(bar, w - 88., 4., 40., 40.),
+            if dark { "sun" } else { "sleep" },
+            if dark {
+                l.get("浅色模式", "Light theme")
+            } else {
+                l.get("深色模式", "Dark theme")
+            },
+        ) {
+            ui.ctx().set_theme(if dark {
+                egui::Theme::Light
+            } else {
+                egui::Theme::Dark
+            });
+        }
+        if self.has_chinese
+            && pill(
+                ui,
+                area(bar, w - 144., 4., 48., 40.),
+                l.get("EN", "中文"),
+                c.surface,
+                c.ink,
+            )
+        {
+            self.lang.0 = !self.lang.0;
             self.message = None;
         }
-        ui.with_layout(Layout::bottom_up(egui::Align::Min), |ui| {
-            ui.horizontal(|ui| {
-                ui.label(text(format!("v{}", env!("CARGO_PKG_VERSION")), 13., SUBTLE));
-                if self.has_chinese && ui.link(lang.get("English", "简体中文")).clicked() {
-                    self.lang.0 = !self.lang.0;
+    }
+
+    fn service_state(&self, agent: bool) -> (&'static str, bool) {
+        let l = self.lang;
+        match if agent { &self.agent } else { &self.bridge } {
+            None => (l.get("已停止", "Off"), false),
+            Some(s) if s.endpoint.is_none() => (l.get("启动中", "Starting"), false),
+            Some(_) if agent && self.simulate => (l.get("模拟中", "Test"), true),
+            Some(_) => (l.get("运行中", "Running"), true),
+        }
+    }
+
+    fn service_action(&mut self, running: bool, agent: bool) {
+        if running {
+            if agent {
+                self.agent = None;
+                self.simulate = true;
+            } else {
+                self.bridge = None;
+            }
+            self.message = Some((
+                self.lang.get("服务已停止", "Service stopped").to_owned(),
+                Feedback::Info,
+            ));
+        } else if agent && !self.simulate {
+            self.confirm = Some(Confirm::Enable);
+        } else {
+            self.start();
+        }
+    }
+
+    fn save_only(&mut self) {
+        let result = self.save(false);
+        self.report(
+            result,
+            self.lang
+                .get("配置已保存到程序所在目录", "Saved beside Wakey.exe"),
+        );
+    }
+
+    fn send_wake(&mut self) {
+        let l = self.lang;
+        let result = if self.last_wake.is_some_and(|t| t.elapsed().as_secs() < 3) {
+            Err(anyhow::anyhow!("{}", l.get("请稍后重试", "Wait 3 seconds")))
+        } else {
+            self.devices[self.selected].wake()
+        };
+        if result.is_ok() {
+            self.last_wake = Some(Instant::now());
+        }
+        self.report(
+            result,
+            l.get(
+                "已发送唤醒包，尚未确认设备开机。",
+                "Packet sent. Power state has not been verified.",
+            ),
+        );
+    }
+
+    fn overview(&mut self, ui: &mut Ui, r: Rect, agent: bool, running: bool) {
+        let c = Palette::of(ui);
+        let l = self.lang;
+        let w = r.width();
+        let title = if !agent {
+            l.get("唤醒", "Wake")
+        } else if running {
+            l.get("停止服务", "Stop service")
+        } else {
+            l.get("保存并启动", "Save and start")
+        };
+        let scale = r.height() / 470.;
+        let power_rect = Rect::from_center_size(
+            r.center_top() + vec2(0., 111. * scale),
+            vec2(202., 202.) * scale,
+        );
+        if power(ui, power_rect, title, agent && running) {
+            if agent {
+                self.service_action(running, true);
+            } else {
+                self.send_wake();
+            }
+        }
+        let half = (w - 12.) / 2.;
+        let device = area(r, 0., 236. * scale, half, 118. * scale);
+        let status = area(r, half + 12., 236. * scale, half, 118. * scale);
+        let id = if agent {
+            &self.computer.id
+        } else {
+            &self.devices[self.selected].id
+        };
+        let (state, on) = self.service_state(agent);
+        let state_color = if on { c.green } else { c.muted };
+        for (tile, kind, title, ink) in [
+            (
+                device,
+                "computer",
+                if agent {
+                    l.get("本机设备", "This PC")
+                } else {
+                    l.get("所选设备", "Selected device")
+                },
+                c.ink,
+            ),
+            (
+                status,
+                "signal",
+                if agent {
+                    l.get("服务状态", "Agent status")
+                } else {
+                    l.get("桥接状态", "Bridge status")
+                },
+                state_color,
+            ),
+        ] {
+            surface(ui, tile);
+            icon(
+                ui.painter(),
+                tile.min + vec2(29., 28. * scale),
+                kind,
+                25.,
+                ink,
+            );
+            label(ui, tile.min + vec2(16., 64. * scale), title, 13., c.muted);
+        }
+        line(
+            ui,
+            area(device, 16., 76. * scale, half - 30., 28. * scale),
+            if id.is_empty() { "—" } else { id },
+            21.,
+            c.ink,
+        );
+        let size = ui
+            .painter()
+            .layout_no_wrap(state.into(), FontId::proportional(13.), state_color)
+            .size();
+        let badge = area(status, 16., 78. * scale, size.x + 22., 26. * scale);
+        ui.painter().rect_filled(
+            badge,
+            13.,
+            if on {
+                c.surface.lerp_to_gamma(c.green, 0.14)
+            } else {
+                c.inset
+            },
+        );
+        ui.painter().text(
+            badge.center(),
+            Align2::CENTER_CENTER,
+            state,
+            FontId::proportional(13.),
+            state_color,
+        );
+        let key = area(r, 0., 370. * scale, w, 100. * scale);
+        surface(ui, key);
+        let (name, file) = if agent {
+            (l.get("控制密钥", "Control key"), KEY)
+        } else {
+            (l.get("桥接令牌", "Bridge token"), TOKEN)
+        };
+        let exists = !self.preview && self.dir.join(file).is_file();
+        let detail = if exists {
+            "••••  ••••  ••••  ••••"
+        } else {
+            l.get("首次保存时自动生成", "Generated on first save")
+        };
+        icon(
+            ui.painter(),
+            key.min + vec2(31., 34. * scale),
+            "key",
+            23.,
+            c.primary,
+        );
+        label(ui, key.min + vec2(51., 34. * scale), name, 17., c.ink);
+        label(ui, key.min + vec2(20., 67. * scale), detail, 13., c.muted);
+        let mut copy = ui.new_child(UiBuilder::new().max_rect(key));
+        if !exists {
+            copy.disable();
+        }
+        if tool(
+            &mut copy,
+            area(key, w - 60., 50. * scale - 20., 40., 40.),
+            "copy",
+            l.get("复制", "Copy"),
+        ) {
+            let result = config::secret(&self.dir, file).map(|s| ui.ctx().copy_text(s));
+            self.report(
+                result,
+                l.get(
+                    "已复制。请仅在可信设备上粘贴，用后清理剪贴板。",
+                    "Copied. Paste only on a trusted device and clear the clipboard.",
+                ),
+            );
+        }
+    }
+
+    fn network_card(&mut self, ui: &mut Ui, r: Rect, running: bool, height: f32) -> Rect {
+        let l = self.lang;
+        let c = Palette::of(ui);
+        let w = r.width();
+        let scale = r.height() / 470.;
+        let settings = area(r, 0., 0., w, height * scale);
+        surface(ui, settings);
+        icon(
+            ui.painter(),
+            r.min + vec2(34., 36. * scale),
+            "network",
+            24.,
+            c.primary,
+        );
+        label(
+            ui,
+            r.min + vec2(58., 36. * scale),
+            l.get("网络信息", "Network details"),
+            19.,
+            c.ink,
+        );
+        if !running
+            && pill(
+                ui,
+                area(r, w - 118., 36. * scale - 18.5, 96., 37.),
+                l.get("仅保存", "Save only"),
+                c.container,
+                c.primary,
+            )
+        {
+            self.save_only();
+        }
+        settings
+    }
+
+    fn agent_form(&mut self, ui: &mut Ui, r: Rect, running: bool) {
+        let l = self.lang;
+        let c = Palette::of(ui);
+        let w = r.width();
+        let scale = r.height() / 470.;
+        self.network_card(ui, r, running, 170.);
+        let mut form = ui.new_child(UiBuilder::new().id_salt("agent").max_rect(r));
+        if running {
+            form.disable();
+        }
+        let data = &mut self.computer;
+        let half = (w - 60.) / 2.;
+        field(
+            &mut form,
+            area(r, 22., 76. * scale, half, 70.),
+            l.get("设备 ID", "Device ID"),
+            &mut data.id,
+            "desk",
+        );
+        field(
+            &mut form,
+            area(r, 38. + half, 76. * scale, half, 70.),
+            l.get("本机 IP 和端口", "Local IP and port"),
+            &mut data.listen,
+            "192.168.1.20:8788",
+        );
+
+        label(
+            ui,
+            r.min + vec2(3., 208. * scale),
+            l.get("允许的远程操作", "Allowed actions"),
+            18.,
+            c.ink,
+        );
+        ui.painter().text(
+            r.right_top() + vec2(-5., 208. * scale),
+            Align2::RIGHT_CENTER,
+            format!("{} / 4", data.allow.len()),
+            FontId::proportional(14.),
+            c.muted,
+        );
+        let stride = (w + 12.) / 4.;
+        for (index, (id, title)) in [
+            ("shutdown", l.get("关机", "Shut down")),
+            ("restart", l.get("重启", "Restart")),
+            ("sleep", l.get("睡眠", "Sleep")),
+            ("lock", l.get("锁屏", "Lock")),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let enabled = data.allow.iter().any(|a| a == id);
+            let tile = area(
+                r,
+                index as f32 * stride,
+                235. * scale,
+                stride - 12.,
+                107. * scale,
+            );
+            if action(&mut form, tile, id, title, enabled) {
+                if enabled {
+                    data.allow.retain(|v| v != id);
+                } else {
+                    data.allow.push(id.to_owned());
+                }
+            }
+        }
+        let mode = area(r, 0., 370. * scale, w, 100. * scale);
+        surface(ui, mode);
+        let danger = if self.simulate { c.primary } else { c.red };
+        icon(
+            ui.painter(),
+            mode.min + vec2(34., 34. * scale),
+            "shield",
+            24.,
+            danger,
+        );
+        label(
+            ui,
+            mode.min + vec2(57., 34. * scale),
+            l.get("模拟模式", "Test mode"),
+            17.,
+            c.ink,
+        );
+        let detail = if self.simulate {
+            l.get(
+                "只验证配对和请求，不会执行电源操作。",
+                "Check pairing and requests without executing actions.",
+            )
+        } else {
+            l.get(
+                "配对的手机可以执行已选操作。",
+                "Paired phones can perform the selected actions.",
+            )
+        };
+        line(
+            ui,
+            area(mode, 22., 67. * scale - 14., w - 120., 28.),
+            detail,
+            14.,
+            if self.simulate { c.muted } else { c.red },
+        );
+        toggle(
+            &mut form,
+            area(mode, w - 77., 50. * scale - 16., 55., 32.),
+            l.get("模拟模式", "Test mode"),
+            &mut self.simulate,
+        );
+    }
+
+    fn bridge_form(&mut self, ui: &mut Ui, r: Rect, running: bool) {
+        let l = self.lang;
+        let c = Palette::of(ui);
+        let w = r.width();
+        let scale = r.height() / 470.;
+        let card = self.network_card(ui, r, running, 350.);
+        let has_more = self.devices.len() > 1;
+        let right = if running {
+            22.
+        } else if has_more {
+            122.
+        } else {
+            72.
+        };
+        let chooser = area(r, 22., 70. * scale, w - right - 22., 40.);
+        let mut targets = ui.new_child(UiBuilder::new().max_rect(chooser));
+        egui::ComboBox::from_id_salt("target")
+            .width(chooser.width())
+            .truncate()
+            .selected_text(text(&self.devices[self.selected].id, 16., c.ink))
+            .show_ui(&mut targets, |ui| {
+                for (i, d) in self.devices.iter().enumerate() {
+                    ui.selectable_value(&mut self.selected, i, &d.id);
                 }
             });
-            if ui
-                .link(lang.get("打开配置目录", "Open config folder"))
-                .clicked()
-            {
-                let result = std::process::Command::new(
-                    PathBuf::from(
-                        std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()),
-                    )
-                    .join("explorer.exe"),
-                )
-                .arg(&self.dir)
-                .spawn();
-                if let Err(e) = result {
-                    self.report(Err(e.into()), "");
-                }
-            }
-            ui.add_space(16.);
-            ui.separator();
-            for (name, service) in [("Bridge", &self.bridge), ("Agent", &self.agent)] {
-                let on = service.as_ref().is_some_and(|s| s.endpoint.is_some());
-                let label = match (service, on) {
-                    (None, _) => lang.get("已停止", "Off"),
-                    (_, false) => lang.get("启动中", "Starting"),
-                    _ if name == "Agent" && self.simulate => lang.get("模拟中", "Test"),
-                    _ => lang.get("运行中", "On"),
-                };
-                ui.horizontal(|ui| {
-                    ui.label(text(name, 14., SUBTLE));
-                    ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                        status(ui, label, on)
-                    });
-                });
-            }
-        });
-    }
-
-    fn agent_form(&mut self, ui: &mut Ui) {
-        let l = self.lang;
-        let data = &mut self.computer;
-        ui.columns(2, |col| {
-            field(
-                &mut col[0],
-                l.get("设备 ID", "Device ID"),
-                &mut data.id,
-                "desk",
-            );
-            field(
-                &mut col[1],
-                l.get("本机局域网 IP 和端口", "Local IP and port"),
-                &mut data.listen,
-                "192.168.1.20:8788",
-            );
-        });
-        ui.add_space(8.);
-        ui.label(text(
-            l.get("允许手机执行的操作", "Allowed actions"),
-            14.,
-            SUBTLE,
-        ));
-        ui.columns(4, |columns| {
-            for (ui, (id, label)) in columns.iter_mut().zip([
-                ("lock", l.get("锁屏", "Lock")),
-                ("sleep", l.get("睡眠", "Sleep")),
-                ("restart", l.get("重启", "Restart")),
-                ("shutdown", l.get("关机", "Shut down")),
-            ]) {
-                let on = data.allow.iter().any(|a| a == id);
-                if action(ui, id, label, on) {
-                    if on {
-                        data.allow.retain(|v| v != id);
-                    } else {
-                        data.allow.push(id.into());
-                    }
-                }
-            }
-        });
-        ui.add_space(6.);
-        ui.separator();
-        ui.checkbox(&mut self.simulate, l.get("模拟模式", "Test mode"));
-        ui.label(text(
-            if self.simulate {
-                l.get(
-                    "只验证配对和请求，不会执行实际操作。",
-                    "Verify pairing and requests without performing any power actions.",
-                )
-            } else {
-                l.get(
-                    "已配对的设备将能执行上面选中的操作。",
-                    "Paired phones will be able to perform the selected actions.",
-                )
-            },
-            14.,
-            if self.simulate { SUBTLE } else { RED },
-        ));
-    }
-
-    fn bridge_form(&mut self, ui: &mut Ui) {
-        let l = self.lang;
-        ui.horizontal(|ui| {
-            let name = self.devices[self.selected].id.clone();
-            egui::ComboBox::from_id_salt("target")
-                .width(200.)
-                .selected_text(name)
-                .truncate()
-                .show_ui(ui, |ui| {
-                    for (i, device) in self.devices.iter().enumerate() {
-                        ui.selectable_value(&mut self.selected, i, &device.id);
-                    }
-                });
-            if self.bridge.is_some() {
-                return;
-            }
-            if button(ui, l.get("+ 添加设备", "+ Add"), TINT, BLUE) {
+        if !running {
+            if tool(
+                ui,
+                area(r, w - right + 10., 70. * scale - 2., 40., 40.),
+                "add",
+                l.get("添加设备", "Add device"),
+            ) {
                 let mut n = self.devices.len() + 1;
                 while self.devices.iter().any(|d| d.id == format!("desk{n}")) {
                     n += 1;
@@ -286,57 +611,94 @@ impl App {
                 self.selected = self.devices.len();
                 self.devices.push(Device::new(format!("desk{n}")));
             }
-            if self.devices.len() > 1 && button(ui, l.get("移除", "Remove"), CLOUD, RED) {
+            if has_more
+                && tool(
+                    ui,
+                    area(r, w - 62., 70. * scale - 2., 40., 40.),
+                    "trash",
+                    l.get("移除", "Remove"),
+                )
+            {
                 self.confirm = Some(Confirm::Remove);
             }
-        });
-        ui.add_space(4.);
+        }
+        let half = (w - 60.) / 2.;
+        let mut form = ui.new_child(
+            UiBuilder::new()
+                .id_salt(("bridge", self.selected))
+                .max_rect(card),
+        );
+        if running {
+            form.disable();
+        }
         let d = &mut self.devices[self.selected];
-        ui.push_id(self.selected, |ui| {
-            if self.bridge.is_some() {
-                ui.disable();
-            }
-            ui.columns(2, |col| {
-                field(
-                    &mut col[0],
-                    l.get("设备 ID", "Device ID"),
-                    &mut d.id,
-                    "desk",
-                );
-                field(
-                    &mut col[1],
-                    l.get("目标网卡 MAC", "Target MAC"),
-                    &mut d.mac,
-                    "02:AB:CD:EF:01:23",
-                );
-            });
-            ui.columns(2, |col| {
-                field(
-                    &mut col[0],
-                    l.get("广播地址和端口", "Broadcast and port"),
-                    &mut d.destination,
-                    "192.168.1.255:9",
-                );
-                field(
-                    &mut col[1],
-                    l.get("控制地址（可选）", "Agent endpoint (optional)"),
-                    &mut d.control,
-                    "192.168.1.20:8788",
-                );
-            });
-        });
-        ui.label(text(
+        field(
+            &mut form,
+            area(card, 22., 135. * scale, half, 70.),
+            l.get("设备 ID", "Device ID"),
+            &mut d.id,
+            "desk",
+        );
+        field(
+            &mut form,
+            area(card, half + 38., 135. * scale, half, 70.),
+            l.get("目标 MAC 地址", "Target MAC"),
+            &mut d.mac,
+            "02:AB:CD:EF:01:23",
+        );
+        field(
+            &mut form,
+            area(card, 22., 234. * scale, half, 70.),
+            l.get("广播地址和端口", "Broadcast and port"),
+            &mut d.destination,
+            "192.168.1.255:9",
+        );
+        field(
+            &mut form,
+            area(card, half + 38., 234. * scale, half, 70.),
+            l.get("控制地址（可选）", "Agent (optional)"),
+            &mut d.control,
+            "192.168.1.20:8788",
+        );
+        let service = area(r, 0., 370. * scale, w, 100. * scale);
+        surface(ui, service);
+        label(
+            ui,
+            service.min + vec2(22., 32. * scale),
+            "127.0.0.1:8787",
+            17.,
+            c.ink,
+        );
+        line(
+            ui,
+            area(service, 22., 64. * scale - 13., w - 198., 26.),
             l.get(
-                "桥接仅监听本机的 127.0.0.1:8787。手机使用你提供的 HTTPS 地址。",
-                "The bridge listens on 127.0.0.1:8787. Use your HTTPS endpoint on the phone.",
+                "手机使用你提供的 HTTPS 地址。",
+                "Use your HTTPS address on the phone.",
             ),
             14.,
-            SUBTLE,
-        ));
+            c.muted,
+        );
+        let (title, fill) = if running {
+            (l.get("停止服务", "Stop service"), c.red)
+        } else {
+            (l.get("保存并启动", "Save and start"), c.primary)
+        };
+        if pill(
+            ui,
+            area(service, w - 163., 50. * scale - 23., 141., 46.),
+            title,
+            fill,
+            c.on_primary,
+        ) {
+            self.service_action(running, false);
+        }
     }
 
     fn guide(&self, ui: &mut Ui) {
         let l = self.lang;
+        let c = Palette::of(ui);
+        ui.label(text(l.get("连接指南", "Connection guide"), 25., c.ink).strong());
         for (n,title,body) in [
             ("01", l.get("只需唤醒这台电脑","Wake this PC"),
              l.get("在主板和有线网卡上开启网络唤醒。手机与电脑在同一局域网时，直接向目标 MAC 发包即可，不用启动服务。","Enable Wake-on-LAN in the firmware and network adapter. On the same LAN the phone can send a packet directly, without a service.")),
@@ -345,159 +707,74 @@ impl App {
             ("03",l.get("从外网唤醒其他设备","Wake devices remotely"),
              l.get("在常开电脑启动桥接。手机填写你提供的 HTTPS 地址、设备 ID 和桥接令牌。已有 NAS 桥接时可以跳过。","Run the bridge on an always-on PC. Enter your HTTPS address, device ID and bridge token on the phone. Skip if using a NAS bridge."))
         ] {
-            card().show(ui, |ui| {
+            c.card().show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(text(format!("{n}    {title}"),17.,BLUE).strong());
-                ui.label(text(body,15.,SUBTLE));
+                ui.label(text(format!("{n}    {title}"),18.,c.primary).strong());
+                ui.label(text(body,15.,c.muted));
             });
         }
     }
 
-    fn content(&mut self, ui: &mut Ui) {
+    fn dashboard(&mut self, ui: &mut Ui, r: Rect) {
+        let c = Palette::of(ui);
         let l = self.lang;
         let agent = self.page == Page::Computer;
-        let (title, desc) = match self.page {
-            Page::Computer => (
-                l.get("本机控制", "This PC"),
-                l.get(
-                    "通过已配对的桥接，接收手机的电源操作请求。",
-                    "Receive power requests from your phone through a paired bridge.",
-                ),
-            ),
-            Page::Bridge => (
-                l.get("唤醒桥接", "Wake bridge"),
-                l.get(
-                    "在这台常开电脑上，向局域网设备转发唤醒和控制请求。",
-                    "Use this always-on PC to wake and control other devices on your network.",
-                ),
-            ),
-            Page::Guide => (
-                l.get("连接指南", "Connection guide"),
-                l.get(
-                    "两项服务可以独立使用，也能同时运行。",
-                    "Use either service independently or run both together.",
-                ),
-            ),
-        };
-        ui.label(text(title, 28., INK).strong());
-        ui.label(text(desc, 15., SUBTLE));
-        ui.add_space(10.);
-        if self.page == Page::Guide {
-            return self.guide(ui);
-        }
         if let Some(error) = &self.load_error[usize::from(!agent)] {
-            ui.colored_label(RED, l.get("无法读取已有配置。请修复文件后重启，原文件已保留。","Cannot read the existing file. Repair it and restart. Nothing was overwritten."));
+            ui.colored_label(c.red,l.get("无法读取已有配置。请修复文件后重启，原文件已保留。","Cannot read the existing file. Repair it and restart. Nothing was overwritten."));
             ui.label(error);
             return;
         }
-        let active = if agent { &self.agent } else { &self.bridge };
-        let running = active.is_some();
-        let endpoint = active.as_ref().and_then(|s| s.endpoint);
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            if agent {
-                ui.add_enabled_ui(!running, |ui| self.agent_form(ui));
-            } else {
-                self.bridge_form(ui);
-            }
-        });
-        ui.add_space(4.);
-        let (label, file) = if agent {
-            (l.get("控制密钥", "Control key"), KEY)
+        let gap = if r.width() < 820. { 16. } else { 24. };
+        let w = (r.width() * 0.354).round();
+        let left = area(r, 0., 0., w, r.height());
+        let right = area(r, w + gap, 0., r.width() - w - gap, r.height());
+        let running = if agent {
+            self.agent.is_some()
         } else {
-            (l.get("桥接令牌", "Bridge token"), TOKEN)
+            self.bridge.is_some()
         };
-        let exists = !self.preview && self.dir.join(file).is_file();
-        card().show(ui,|ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(text(label,16.,INK).strong());
-                    ui.label(text(if exists { "••••   ••••   ••••   ••••" }
-                        else {l.get("首次保存时自动生成","Generated on first save")},14.,SUBTLE));
-                });
-                ui.with_layout(Layout::right_to_left(egui::Align::Center),|ui| {
-                    ui.add_enabled_ui(exists,|ui| {
-                        if button(ui,l.get("复制","Copy"),TINT,BLUE) {
-                            let result = config::secret(&self.dir,file).map(|s| ui.ctx().copy_text(s));
-                            self.report(result,l.get("已复制。仅在可信设备上粘贴，用后清理剪贴板。","Copied. Paste only on a trusted device and clear the clipboard."));
-                        }
-                    });
-                });
+        if agent {
+            self.agent_form(ui, right, running);
+        } else {
+            self.bridge_form(ui, right, running);
+        }
+        self.overview(ui, left, agent, running);
+    }
+
+    fn footer(&self, ui: &mut Ui) {
+        let c = Palette::of(ui);
+        ui.horizontal_wrapped(|ui| {
+            for (name, agent) in [("Agent", true), ("Bridge", false)] {
+                let (s, on) = self.service_state(agent);
+                let ink = if on { c.green } else { c.muted };
+                let (dot, _) = ui.allocate_exact_size(vec2(8., 20.), egui::Sense::hover());
+                ui.painter().circle_filled(dot.center(), 3.8, ink);
+                ui.label(text(format!("{name} · {s}"), 13., ink));
+                ui.add_space(10.);
+            }
+            ui.label(text(
+                self.lang.get(
+                    "最小化可保持运行，关闭窗口会停止两项服务。",
+                    "Minimize to keep running. Closing the window stops both services.",
+                ),
+                13.,
+                c.muted,
+            ));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(text(
+                    format!("v{}", env!("CARGO_PKG_VERSION")),
+                    13.,
+                    c.muted,
+                ));
             });
         });
-        ui.add_space(6.);
-        ui.horizontal_wrapped(|ui| {
-            if running {
-                if button(ui, l.get("停止服务", "Stop service"), RED, Color::WHITE) {
-                    if agent {
-                        self.agent = None;
-                        self.simulate = true;
-                    } else {
-                        self.bridge = None;
-                    }
-                    self.message =
-                        Some((l.get("服务已停止", "Service stopped").to_owned(), SUBTLE));
-                }
-                if let Some(addr) = endpoint {
-                    ui.label(text(addr.to_string(), 15., GREEN));
-                }
-            } else {
-                if button(
-                    ui,
-                    l.get("保存并启动", "Save and start"),
-                    BLUE,
-                    Color::WHITE,
-                ) {
-                    if agent && !self.simulate {
-                        self.confirm = Some(Confirm::Enable);
-                    } else {
-                        self.start();
-                    }
-                }
-                if button(ui, l.get("仅保存", "Save"), TINT, BLUE) {
-                    let result = self.save(false);
-                    self.report(
-                        result,
-                        l.get("配置已保存到程序所在目录", "Saved beside Wakey.exe"),
-                    );
-                }
-            }
-            if !agent && button(ui, l.get("发送唤醒包", "Wake now"), TINT, BLUE) {
-                let result = if self.last_wake.is_some_and(|t| t.elapsed().as_secs() < 3) {
-                    Err(anyhow::anyhow!("{}", l.get("请稍后重试", "Wait 3 seconds")))
-                } else {
-                    self.devices[self.selected].wake()
-                };
-                if result.is_ok() {
-                    self.last_wake = Some(Instant::now());
-                }
-                self.report(
-                    result,
-                    l.get(
-                        "已发送唤醒包，设备是否开机请另行确认。",
-                        "Packet sent. Power state has not been verified.",
-                    ),
-                );
-            }
-        });
-        if let Some((msg, color)) = &self.message {
-            ui.label(text(msg, 14., *color));
-        }
-        ui.label(text(
-            l.get(
-                "最小化可保持运行，关闭窗口将停止两项服务。",
-                "Minimize to keep running. Closing this window stops both services.",
-            ),
-            13.,
-            SUBTLE,
-        ));
     }
 
     fn dialog(&mut self, ctx: &Context, action: Confirm) {
         let l = self.lang;
+        let c = Palette::new(ctx.theme() == egui::Theme::Dark);
         let r = egui::Modal::new("confirm".into())
-            .frame(card())
+            .frame(c.card())
             .show(ctx, |ui| {
                 ui.set_width(365.);
                 let (title, body) = match action {
@@ -518,13 +795,23 @@ impl App {
                         self.devices[self.selected].id.clone(),
                     ),
                 };
-                ui.label(text(title, 20., INK).strong());
+                ui.label(text(title, 20., c.ink).strong());
                 ui.label(body);
                 ui.horizontal(|ui| {
-                    if button(ui, l.get("取消", "Cancel"), CLOUD, INK) {
+                    if ui
+                        .add(egui::Button::new(l.get("取消", "Cancel")).corner_radius(18))
+                        .clicked()
+                    {
                         self.confirm = None;
                     }
-                    if button(ui, l.get("确认", "Confirm"), RED, Color::WHITE) {
+                    if ui
+                        .add(
+                            egui::Button::new(text(l.get("确认", "Confirm"), 15., c.base))
+                                .fill(c.red)
+                                .corner_radius(18),
+                        )
+                        .clicked()
+                    {
                         self.confirm = None;
                         match action {
                             Confirm::Enable => self.start(),
@@ -533,7 +820,7 @@ impl App {
                                 self.selected = self.selected.min(self.devices.len() - 1);
                                 self.message = Some((
                                     l.get("请保存以应用更改", "Save to apply changes").into(),
-                                    SUBTLE,
+                                    Feedback::Info,
                                 ));
                             }
                         }
@@ -554,38 +841,157 @@ impl App {
                 ctx.request_repaint_after(Duration::from_millis(250));
                 let was_starting = service.endpoint.is_none();
                 if let Err(err) = service.poll() {
-                    self.message = Some((format!("{name}  {err:#}"), RED));
+                    self.message = Some((format!("{name}  {err:#}"), Feedback::Error));
                     *slot = None;
                 } else if was_starting && service.endpoint.is_some() {
                     self.message = Some((
                         format!("{name}  {}", self.lang.get("已启动", "started")),
-                        GREEN,
+                        Feedback::Success,
                     ));
                 }
             }
         }
-        egui::SidePanel::left("navigation")
-            .exact_width(216.)
-            .resizable(false)
-            .frame(
-                Frame::new()
-                    .fill(Color::WHITE)
-                    .inner_margin(egui::Margin::symmetric(16, 24)),
-            )
-            .show(ctx, |ui| self.sidebar(ui));
+        let c = Palette::new(ctx.theme() == egui::Theme::Dark);
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(CLOUD)
-                    .inner_margin(egui::Margin::symmetric(30, 25)),
+                    .fill(c.base)
+                    .inner_margin(egui::Margin::symmetric(24, 18)),
             )
             .show(ctx, |ui| {
+                let width = ui.available_width().min(1040.);
+                let x = ui.available_rect_before_wrap().center().x - width / 2.;
+                let top = ui.available_rect_before_wrap().top();
+                let header = Rect::from_min_size(egui::pos2(x, top), vec2(width, 48.));
+                self.header(ui, header);
+                let footer = Rect::from_min_size(
+                    egui::pos2(x, ui.max_rect().bottom() - 27.),
+                    vec2(width, 27.),
+                );
+                let compact = ui.max_rect().height() < 580.;
+                let body = Rect::from_min_max(
+                    header.left_bottom() + vec2(0., if compact { 16. } else { 23. }),
+                    footer.right_top() - vec2(0., if compact { 12. } else { 18. }),
+                );
+                let mut body_ui = ui.new_child(UiBuilder::new().id_salt("content").max_rect(body));
                 egui::ScrollArea::vertical()
+                    .id_salt(self.page as u8)
                     .auto_shrink([false, false])
-                    .show(ui, |ui| self.content(ui));
+                    .show(&mut body_ui, |ui| {
+                        if self.page == Page::Guide {
+                            self.guide(ui);
+                        } else {
+                            let (r, _) = ui.allocate_exact_size(
+                                vec2(ui.available_width(), body.height().clamp(378., 470.)),
+                                egui::Sense::hover(),
+                            );
+                            let mut dashboard =
+                                ui.new_child(UiBuilder::new().id_salt(self.page as u8).max_rect(r));
+                            self.dashboard(&mut dashboard, r);
+                        }
+                    });
+                let mut status = ui.new_child(UiBuilder::new().max_rect(footer));
+                if let Some((msg, kind)) = &self.message {
+                    let ink = match kind {
+                        Feedback::Success => c.green,
+                        Feedback::Error => c.red,
+                        Feedback::Info => c.muted,
+                    };
+                    let close = area(footer, width - 66., -4., 66., 34.);
+                    status
+                        .place(
+                            area(footer, 0., 0., width - 78., 27.),
+                            egui::Label::new(text(msg, 14., ink))
+                                .halign(egui::Align::Min)
+                                .truncate(),
+                        )
+                        .on_hover_text(msg);
+                    if pill(
+                        &mut status,
+                        close,
+                        self.lang.get("关闭", "Close"),
+                        c.surface,
+                        c.ink,
+                    ) {
+                        self.message = None;
+                    }
+                } else {
+                    self.footer(&mut status);
+                }
             });
         if let Some(action) = self.confirm {
             self.dialog(ctx, action);
         }
+    }
+}
+
+#[cfg(test)]
+mod interactions {
+    use super::*;
+    use egui::{Event, PointerButton, Pos2, RawInput, pos2};
+
+    // Drive the actual controls with pointer events. Never accept a power action.
+    fn click(ctx: &Context, app: &mut App, pos: Pos2) {
+        let button = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        for events in [
+            vec![Event::PointerMoved(pos)],
+            vec![button(true)],
+            vec![button(false)],
+        ] {
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(984., 628.))),
+                events,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| app.render(ctx));
+        }
+    }
+
+    fn dashboard() -> (Context, App) {
+        let ctx = Context::default();
+        let icon = crate::window::launcher_icon().unwrap();
+        let app = App::new(
+            &ctx,
+            std::env::temp_dir().join("wakey-preview-only"),
+            &icon,
+            true,
+        );
+        (ctx, app)
+    }
+
+    #[test]
+    fn actions_configure_permissions_and_real_mode_requires_confirmation() {
+        let (ctx, mut app) = dashboard();
+        let shutdown = pos2(445., 371.);
+        click(&ctx, &mut app, shutdown);
+        assert_eq!(app.computer.allow, ["lock", "shutdown"]);
+        click(&ctx, &mut app, shutdown);
+        assert_eq!(app.computer.allow, ["lock"]);
+        assert!(app.simulate);
+        click(&ctx, &mut app, pos2(910., 508.));
+        assert!(!app.simulate);
+        click(&ctx, &mut app, pos2(95., 103.));
+        assert!(app.confirm.is_none());
+        click(&ctx, &mut app, pos2(190., 199.));
+        assert!(matches!(app.confirm, Some(Confirm::Enable)));
+        assert!(app.agent.is_none());
+    }
+
+    #[test]
+    fn bridge_adds_and_confirms_removal_without_starting() {
+        let (ctx, mut app) = dashboard();
+        click(&ctx, &mut app, pos2(492., 42.));
+        assert!(app.page == Page::Bridge);
+        click(&ctx, &mut app, pos2(918., 177.));
+        assert_eq!((app.selected, app.devices.len()), (1, 2));
+        click(&ctx, &mut app, pos2(918., 177.));
+        assert!(matches!(app.confirm, Some(Confirm::Remove)));
+        assert_eq!(app.devices.len(), 2);
+        assert!(app.bridge.is_none());
     }
 }

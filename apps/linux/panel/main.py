@@ -120,6 +120,10 @@ class Dashboard(QObject):
     def mono(self):
         return self.family
 
+    @Property(str, constant=True)
+    def endpoint(self):
+        return f"127.0.0.1:{self.port}"
+
     @Property(bool, notify=changed)
     def online(self):
         return self.running

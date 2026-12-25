@@ -59,6 +59,8 @@ def exercise(directory):
         QTest.qWait(200)
         settle()
         assert not backend.devices and backend.online
+        assert find("firstDevice").property("visible") and not find("wake").property("visible")
+        assert not find("lock").property("enabled")
         QTest.keyClick(window, Qt.Key_N, Qt.ControlModifier)
         QTest.qWait(100)
         assert find("add").property("visible")
@@ -71,7 +73,16 @@ def exercise(directory):
         assert backend.devices[0]["id"] == "studio"
         find("restart").close()
         QTest.qWait(150)
-        find("wake").click()
+        window.resize(720, 500)
+        QTest.qWait(120)
+        wake = find("wake")
+        assert wake.property("visible") and wake.width() >= 136
+        assert find("deviceList").width() < window.width() * 0.4
+        assert find("lock").width() >= 88
+        backend.on_health(False)
+        assert not wake.property("enabled") and not find("lock").property("enabled")
+        backend.on_health(True)
+        wake.click()
         QTest.qWait(100)
         settle()
         assert requests == [("studio", "wake")]
@@ -87,6 +98,14 @@ def exercise(directory):
         assert not find("secret").property("text")
         assert "ab" * 32 not in (directory / "devices.json").read_text()
         assert backend.addDevice("studio", "02:83:41:CA:0A:5A", "192.168.0.255", "9", "")
+        assert not backend.addDevice("office", "02:83:41:CA:0A:12", "192.168.0.255", "9", "")
+        settle()
+        QTest.qWait(100)
+        find("switchDevice").click()
+        QTest.qWait(120)
+        assert window.property("chosenId") == "office"
+        assert not find("lock").property("enabled")
+        assert wake.property("enabled")
         theme.rename(current / "previous")
         theme.mkdir()
         (theme / "colors.toml").write_text('accent = "#1e66f5"')

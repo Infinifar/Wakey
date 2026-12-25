@@ -6,8 +6,8 @@ ApplicationWindow {
     id: win
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-    width: 830
-    height: 548
+    width: 984
+    height: 654
     minimumWidth: 720
     minimumHeight: 500
     visible: true
@@ -15,16 +15,24 @@ ApplicationWindow {
     readonly property var c: bridge.colors
     readonly property var w: bridge.words
     readonly property var devices: bridge.profiles
+    readonly property bool compact: width < 840 || height < 613
+    readonly property color surface: c.lighter_background
+    readonly property color tint: Qt.tint(surface, Qt.alpha(c.accent, 0.18))
+    readonly property color onAccent: {
+        const color = Qt.color(c.accent)
+        const linear = channel => channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
+        const luminance = 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+        return luminance > 0.20 ? "#07122c" : "#ffffff"
+    }
+    readonly property color emphasis: Qt.tint(c.accent, Qt.alpha(c.bright_foreground, 0.25))
     property string chosenId: ""
     readonly property var device: devices.find(d => d.id === chosenId) || devices[0] || null
     property string notice: ""
     color: c.background
-    font.family: bridge.mono
     font.pixelSize: 13
 
     component Caption: Text {
         color: win.c.foreground
-        font.family: bridge.mono
         font.pixelSize: 13
         elide: Text.ElideRight
         textFormat: Text.PlainText
@@ -33,14 +41,16 @@ ApplicationWindow {
     component Tool: Button {
         id: tool
         property string glyph
-        property color ink: win.c.foreground
+        property bool filled: false
+        property color ink: filled ? win.onAccent : win.c.bright_foreground
         implicitWidth: 38
         implicitHeight: 38
         padding: 9
         focusPolicy: Qt.StrongFocus
         background: Rectangle {
-            radius: 9
-            color: tool.hovered || tool.down ? win.c.selection : "transparent"
+            radius: width / 2
+            color: tool.filled ? win.c.accent : tool.hovered || tool.down ? win.tint : "transparent"
+            opacity: tool.down ? 0.72 : 1
             border.width: tool.visualFocus ? 1 : 0
             border.color: win.c.accent
         }
@@ -55,7 +65,7 @@ ApplicationWindow {
         property bool primary: false
         padding: 12
         background: Rectangle {
-            radius: 8
+            radius: height / 2
             color: keyButton.primary ? win.c.accent : win.c.selection
             opacity: !keyButton.enabled ? 0.35 : keyButton.hovered ? 0.82 : 1
             border.width: keyButton.visualFocus ? 2 : 0
@@ -64,12 +74,12 @@ ApplicationWindow {
         contentItem: Caption {
             text: keyButton.text
             horizontalAlignment: Text.AlignHCenter
-            color: keyButton.primary ? win.c.background : win.c.bright_foreground
+            color: keyButton.primary ? win.onAccent : win.c.bright_foreground
             font.bold: true
         }
     }
 
-    Shortcut { sequence: "Ctrl+N"; enabled: !confirm.visible && !add.visible; onActivated: add.open() }
+    Shortcut { sequence: "Ctrl+N"; enabled: !confirm.visible && !add.visible && !restart.visible; onActivated: add.open() }
     Shortcut { sequence: "Ctrl+R"; onActivated: bridge.reload() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Connections {
@@ -78,190 +88,275 @@ ApplicationWindow {
     }
     Timer { id: noticeTimer; interval: 6500; onTriggered: win.notice = "" }
 
+    component Notice: Caption {
+        text: win.notice || c.name
+        font.pixelSize: 12
+        font.bold: !!win.notice
+        Layout.fillWidth: true
+        color: win.notice ? win.emphasis : c.foreground
+        Accessible.name: text
+        ToolTip.visible: truncated && noticeHover.hovered
+        ToolTip.text: text
+        HoverHandler { id: noticeHover }
+    }
+
+    component Surface: Rectangle {
+        color: win.surface
+        radius: compact ? 21 : 27
+        Layout.fillWidth: true
+    }
+
+    component Section: Caption {
+        font.bold: true
+        font.pixelSize: compact ? 15 : 17
+        color: c.bright_foreground
+        Layout.fillWidth: true
+    }
+
+    component Datum: ColumnLayout {
+        required property string title
+        required property string value
+        spacing: compact ? 2 : 4
+        Layout.preferredWidth: 1
+        Layout.fillWidth: true
+        Caption { text: parent.title; font.pixelSize: 12; Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft }
+        Caption {
+            text: parent.value || "—"
+            font.family: bridge.mono
+            font.pixelSize: compact ? 12 : 14
+            color: c.bright_foreground
+            font.bold: true
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignLeft
+            ToolTip.visible: truncated && detailHover.hovered
+            ToolTip.text: text
+            HoverHandler { id: detailHover }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 22
-        spacing: 18
+        anchors.margins: compact ? 16 : 26
+        spacing: compact ? 12 : 21
         RowLayout {
-            spacing: 12
+            spacing: 10
             Image {
                 source: logo
-                Layout.preferredWidth: 38
-                Layout.preferredHeight: 38
-                sourceSize: Qt.size(38 * Screen.devicePixelRatio, 38 * Screen.devicePixelRatio)
+                Layout.preferredWidth: 42
+                Layout.preferredHeight: 42
+                sourceSize: Qt.size(42 * Screen.devicePixelRatio, 42 * Screen.devicePixelRatio)
                 smooth: true
             }
-            Caption { text: "Wakey"; color: c.bright_foreground; font.pixelSize: 23; font.bold: true }
-            Item { Layout.fillWidth: true }
-            Rectangle {
-                implicitWidth: health.implicitWidth + 26
-                implicitHeight: 32
-                color: Qt.alpha(statusDot.color, 0.10)
-                radius: 16
-                Row {
-                    id: health
-                    anchors.centerIn: parent
-                    spacing: 9
-                    Rectangle { id: statusDot; width: 8; height: 8; anchors.verticalCenter: parent.verticalCenter
-                        radius: 4; color: bridge.online ? c.green : c.red }
-                    Caption { text: w.bridge + " · " + (bridge.online ? w.online : w.offline); color: statusDot.color; font.pixelSize: 12 }
+            Caption { text: "Wakey"; color: c.bright_foreground; font.pixelSize: 25; font.bold: true; font.letterSpacing: -0.9 }
+            Item { Layout.fillWidth: true; visible: !compact || !win.notice }
+            Notice { visible: compact && !!win.notice; horizontalAlignment: Text.AlignHCenter }
+            Tool { visible: !bridge.online && !win.device; glyph: "play"; ink: c.accent; text: "systemctl --user start wakey"; onClicked: bridge.startService() }
+            Tool { glyph: "folder"; text: "~/.config/wakey"; onClicked: bridge.openConfig() }
+            Tool { glyph: "reload"; text: "Ctrl+R"; onClicked: bridge.reload() }
+            Tool { visible: !!win.device; glyph: "add"; filled: true; text: w.no_device + " · Ctrl+N"; onClicked: add.open() }
+        }
+        Item {
+            visible: !win.device
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: parent.width - 40
+                spacing: 24
+                WakeButton {
+                    objectName: "firstDevice"
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredHeight: compact ? 176 : 208
+                    Layout.preferredWidth: Layout.preferredHeight
+                    primary: c.accent
+                    container: Qt.tint(c.background, Qt.alpha(c.accent, 0.49))
+                    onPrimary: win.onAccent
+                    busy: false
+                    glyph: "add"
+                    text: w.no_device
+                    onClicked: add.open()
+                }
+                Caption {
+                    text: [w.device_id, w.target_mac, w.broadcast].join("   ·   ")
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 15
                 }
             }
-            Tool { visible: !bridge.online; glyph: "play"; text: "systemctl --user start wakey"; onClicked: bridge.startService() }
-            Tool { glyph: "add"; text: w.no_device + " · Ctrl+N"; onClicked: add.open() }
-            Tool { glyph: "reload"; text: "Ctrl+R"; onClicked: bridge.reload() }
-            Tool { glyph: "folder"; text: "~/.config/wakey"; onClicked: bridge.openConfig() }
         }
         RowLayout {
+            visible: !!win.device
+            Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 18
-            Rectangle {
+            spacing: compact ? 14 : 24
+            ColumnLayout {
+                Layout.preferredWidth: Math.min(350, win.width * 0.325)
+                Layout.fillWidth: false
                 Layout.fillHeight: true
-                Layout.preferredWidth: 225
-                radius: 16
-                color: c.dark_background
-                ColumnLayout {
-                    spacing: 14
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.margins: 6
-                        Caption { text: w.choose_device; font.bold: true; Layout.fillWidth: true }
-                        Caption { text: win.devices.length; color: c.accent; font.bold: true }
+                spacing: compact ? 12 : 18
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(244, win.height * (compact ? 0.315 : 0.34))
+                    WakeButton {
+                        id: wake
+                        objectName: "wake"
+                        anchors.centerIn: parent
+                        width: Math.min(parent.height - 12, parent.width - 12, 214)
+                        height: width
+                        primary: c.accent
+                        container: Qt.tint(c.background, Qt.alpha(c.accent, 0.49))
+                        onPrimary: win.onAccent
+                        busy: bridge.busy
+                        enabled: !busy && !!win.device && bridge.online
+                        text: busy ? w.sending : w.wake
+                        onClicked: bridge.submit(win.device.id, "wake", "")
                     }
-                    ListView {
-                        id: deviceList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        spacing: 7
-                        clip: true
-                        model: win.devices
-                        ScrollBar.vertical: ScrollBar {}
-                        delegate: Button {
-                            id: row
-                            required property var modelData
-                            readonly property bool selected: win.device?.id === modelData.id
-                            width: ListView.view.width
-                            height: 62
-                            padding: 12
-                            text: modelData.id
-                            onClicked: { win.chosenId = modelData.id; win.notice = "" }
-                            background: Rectangle {
-                                color: row.selected ? c.selection : row.hovered ? c.lighter_background : "transparent"
-                                radius: 10
-                                border.width: row.visualFocus ? 1 : 0
-                                border.color: c.accent
+                }
+                Surface {
+                    Layout.fillHeight: true
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: compact ? 10 : 14
+                        spacing: compact ? 6 : 12
+                        RowLayout {
+                            Layout.leftMargin: 7
+                            Layout.topMargin: 4
+                            Layout.rightMargin: 5
+                            Section { text: w.choose_device; font.pixelSize: compact ? 14 : 16 }
+                            Rectangle {
+                                implicitWidth: count.implicitWidth + 19
+                                implicitHeight: 24
+                                radius: 12
+                                color: win.tint
+                                Caption { id: count; anchors.centerIn: parent; text: win.devices.length; font.bold: true; color: win.emphasis }
                             }
-                            contentItem: RowLayout {
-                                spacing: 12
-                                Icon { name: "display"; ink: row.selected ? c.accent : c.foreground; implicitWidth: 21; implicitHeight: 21 }
-                                ColumnLayout {
-                                    spacing: 4
-                                    Caption { text: row.modelData.id; Layout.fillWidth: true; font.bold: true
-                                        color: row.selected ? c.accent : c.bright_foreground }
-                                    Caption { text: row.modelData.control ? row.modelData.control.split(":")[0] : "WoL"
-                                        font.pixelSize: 11; opacity: 0.84 }
+                        }
+                        ListView {
+                            id: deviceList
+                            objectName: "deviceList"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 4
+                            clip: true
+                            model: win.devices
+                            currentIndex: Math.max(0, win.devices.findIndex(d => d.id === win.device?.id))
+                            ScrollBar.vertical: ScrollBar {}
+                            delegate: Button {
+                                id: row
+                                required property var modelData
+                                readonly property bool selected: win.device?.id === modelData.id
+                                width: ListView.view.width
+                                height: compact ? 51 : 58
+                                padding: 13
+                                text: modelData.id
+                                Accessible.name: text
+                                Accessible.selected: selected
+                                onClicked: { win.chosenId = modelData.id; win.notice = "" }
+                                background: Rectangle {
+                                    color: row.selected ? win.tint : row.hovered ? c.selection : "transparent"
+                                    radius: compact ? 16 : 19
+                                    border.width: row.visualFocus ? 2 : 0
+                                    border.color: c.accent
                                 }
-                                Icon { name: "arrow"; visible: row.selected; ink: c.accent; implicitWidth: 14; implicitHeight: 14 }
+                                contentItem: RowLayout {
+                                    spacing: 13
+                                    Icon { name: "display"; ink: row.selected ? win.emphasis : c.foreground; implicitWidth: 22; implicitHeight: 22 }
+                                    ColumnLayout {
+                                        spacing: 2
+                                        Caption { text: row.modelData.id; Layout.fillWidth: true; font.bold: true; font.pixelSize: 15
+                                            color: row.selected ? win.emphasis : c.bright_foreground }
+                                        Caption { text: row.modelData.control ? row.modelData.control.split(":")[0] : "WoL"
+                                            font.pixelSize: 11; font.family: bridge.mono; Layout.fillWidth: true }
+                                    }
+                                    Icon { name: "check"; visible: row.selected; ink: win.emphasis; implicitWidth: 18; implicitHeight: 18 }
+                                }
                             }
                         }
-                    }
-                    Rectangle { color: c.muted; implicitHeight: 1; Layout.fillWidth: true }
-                    RowLayout {
-                        Layout.margins: 6
-                        spacing: 9
-                        Repeater {
-                            model: [c.accent, c.green, c.red]
-                            Rectangle { required property string modelData; color: modelData; height: 9; width: 9; radius: 5 }
-                        }
-                        Caption { text: c.name; font.pixelSize: 11; Layout.fillWidth: true }
                     }
                 }
             }
             ColumnLayout {
-                Layout.fillHeight: true
                 Layout.fillWidth: true
-                spacing: 15
-                visible: win.device !== null
-                Rectangle {
-                    Layout.fillHeight: true
-                    Layout.fillWidth: true
-                    color: c.lighter_background
-                    radius: 16
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 24
-                        RowLayout {
-                            Layout.fillWidth: true
-                            ColumnLayout {
-                                spacing: 8
-                                Caption { text: w.selected_device; font.pixelSize: 12 }
-                                Caption { text: win.device?.id ?? ""; color: c.bright_foreground
-                                    font.bold: true; font.pixelSize: 25; Layout.fillWidth: true }
-                            }
-                            Caption { text: "WoL"; font.bold: true; color: c.accent }
-                        }
-                        Item {
+                Layout.fillHeight: true
+                spacing: compact ? 9 : 12
+                RowLayout {
+                    spacing: compact ? 10 : 14
+                    Layout.preferredHeight: compact ? 104 : 130
+                    Repeater {
+                        model: 2
+                        Surface {
+                            id: tile
+                            required property int index
+                            readonly property bool first: index === 0
+                            Layout.preferredWidth: 1
                             Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            Button {
-                                id: wake
-                                objectName: "wake"
-                                anchors.centerIn: parent
-                                width: Math.min(124, parent.height - 8)
-                                height: width
-                                enabled: bridge.online && !bridge.busy
-                                text: w.wake
-                                onClicked: bridge.submit(win.device.id, "wake", "")
-                                background: Rectangle {
-                                    radius: width / 2
-                                    color: wake.enabled ? c.accent : c.muted
-                                    scale: wake.down ? 0.96 : wake.hovered ? 1.03 : 1
-                                    Behavior on scale { NumberAnimation { duration: 135 } }
-                                    Repeater {
-                                        model: [8, 17]
-                                        Rectangle {
-                                            required property int modelData
-                                            anchors.fill: parent
-                                            anchors.margins: -modelData
-                                            radius: width / 2
-                                            color: "transparent"
-                                            border.width: modelData === 8 ? 2 : 1
-                                            border.color: Qt.alpha(c.accent, modelData === 8 ? 0.33 : 0.16)
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: compact ? 11 : 18
+                                spacing: compact ? 1 : 3
+                                RowLayout {
+                                    Icon {
+                                        name: tile.first ? "display" : bridge.online ? "signal" : "noSignal"
+                                        ink: tile.first ? c.bright_foreground : bridge.online ? win.emphasis : c.red
+                                        implicitWidth: 26; implicitHeight: 26
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Tool {
+                                        implicitWidth: 30; implicitHeight: 30; padding: 5
+                                        objectName: tile.first ? "switchDevice" : "checkBridge"
+                                        visible: !tile.first || win.devices.length > 1
+                                        glyph: tile.first ? "swap" : bridge.online ? "reload" : "play"
+                                        text: tile.first ? w.switch_device : bridge.online ? w.check : "systemctl --user start wakey"
+                                        onClicked: {
+                                            if (tile.first) {
+                                                const index = (deviceList.currentIndex + 1) % win.devices.length
+                                                win.chosenId = win.devices[index].id
+                                                win.notice = ""
+                                            } else if (bridge.online) bridge.refresh()
+                                            else bridge.startService()
                                         }
                                     }
                                 }
-                                contentItem: Column {
-                                    spacing: 5
-                                    topPadding: (height - 60) / 2
-                                    Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "wake"; ink: c.background
-                                        width: 36; height: 36; weight: 2.3 }
-                                    Caption { anchors.horizontalCenter: parent.horizontalCenter; text: bridge.busy ? w.sending : w.wake
-                                        font.bold: true; color: c.background; font.pixelSize: 14 }
-                                }
-                            }
-                        }
-                        RowLayout {
-                            spacing: 12
-                            Repeater {
-                                model: [w.target_mac, w.broadcast]
-                                ColumnLayout {
-                                    required property int index
-                                    required property string modelData
-                                    spacing: 5
+                                Item { Layout.fillHeight: true }
+                                Caption { text: tile.first ? w.selected_device : w.bridge_status; Layout.fillWidth: true }
+                                Caption {
+                                    text: win.device?.id || "—"
+                                    visible: tile.first
+                                    font.pixelSize: compact ? 19 : 23
+                                    horizontalAlignment: Text.AlignLeft
+                                    font.bold: true
+                                    color: c.bright_foreground
                                     Layout.fillWidth: true
-                                    Caption { text: modelData; font.pixelSize: 11; opacity: 0.88; Layout.fillWidth: true }
-                                    Caption { text: (index === 0 ? win.device?.mac : win.device?.destination) ?? ""
-                                        font.bold: true; color: c.bright_foreground; Layout.fillWidth: true }
+                                    ToolTip.visible: truncated && nameHover.hovered
+                                    ToolTip.text: text
+                                    HoverHandler { id: nameHover }
+                                }
+                                Rectangle {
+                                    visible: !tile.first
+                                    implicitWidth: Math.min(tile.width - 38, statusText.implicitWidth + 24)
+                                    implicitHeight: compact ? 24 : 28
+                                    radius: height / 2
+                                    color: Qt.alpha(bridge.online ? c.accent : c.red, 0.15)
+                                    Caption {
+                                        id: statusText
+                                        text: bridge.online ? w.online : w.offline
+                                        anchors.centerIn: parent
+                                        width: parent.width - 18
+                                        horizontalAlignment: Text.AlignHCenter
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        color: bridge.online ? win.emphasis : c.red
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                Section { text: w.power_controls; Layout.topMargin: compact ? 2 : 7 }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: compact ? 8 : 12
                     Repeater {
                         model: ["shutdown", "restart", "sleep", "lock"]
                         Button {
@@ -269,12 +364,15 @@ ApplicationWindow {
                             required property string modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            Layout.preferredHeight: 84
-                            padding: 8
+                            Layout.preferredHeight: compact ? 72 : 88
+                            padding: 5
                             enabled: !!win.device?.control && bridge.online && !bridge.busy
                             text: w[modelData]
                             objectName: modelData
-                            opacity: enabled ? 1 : 0.42
+                            opacity: enabled ? 1 : 0.46
+                            Accessible.name: text
+                            ToolTip.visible: hovered && controlLabel.truncated
+                            ToolTip.text: text
                             onClicked: {
                                 confirm.verb = modelData
                                 confirm.targetId = win.device.id
@@ -282,47 +380,86 @@ ApplicationWindow {
                                 confirm.open()
                             }
                             background: Rectangle {
-                                radius: 13
-                                color: control.hovered ? c.selection : c.lighter_background
-                                border.width: control.visualFocus ? 1 : 0
+                                radius: compact ? 20 : 24
+                                color: control.hovered ? win.tint : win.surface
+                                border.width: control.visualFocus ? 2 : 0
                                 border.color: c.accent
+                                scale: control.down ? 0.96 : 1
+                                Behavior on scale { NumberAnimation { duration: 120 } }
                             }
                             contentItem: Column {
-                                spacing: 8
-                                topPadding: 9
-                                Icon { anchors.horizontalCenter: parent.horizontalCenter; name: control.modelData
-                                    ink: control.modelData === "shutdown" ? c.red : c.accent }
-                                Caption { text: control.text; anchors.horizontalCenter: parent.horizontalCenter
-                                    width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 12 }
+                                spacing: compact ? 4 : 7
+                                topPadding: Math.max(0, (height - implicitContentHeight) / 2)
+                                readonly property real implicitContentHeight: controlIcon.height + controlLabel.height + spacing
+                                Icon { id: controlIcon; anchors.horizontalCenter: parent.horizontalCenter; name: control.modelData
+                                    width: 26; height: 26; ink: c.bright_foreground; weight: 2 }
+                                Caption {
+                                    id: controlLabel
+                                    text: control.text
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: compact ? 13 : 14
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: 11
+                                    font.weight: Font.Medium
+                                    color: c.bright_foreground
+                                }
                             }
                         }
                     }
                 }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: !win.device
-                Caption { text: "Wakey · WoL"; font.pixelSize: 22; font.bold: true; Layout.alignment: Qt.AlignHCenter }
-                KeyButton { text: w.no_device; primary: true; onClicked: add.open()
-                    Layout.alignment: Qt.AlignHCenter }
+                Section { text: w.network; Layout.topMargin: compact ? 2 : 7 }
+                Surface {
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: compact ? 136 : 174
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: compact ? 10 : 17
+                        spacing: compact ? 4 : 9
+                        RowLayout {
+                            Icon { name: "network"; ink: c.bright_foreground }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                color: win.tint
+                                radius: height / 2
+                                implicitHeight: compact ? 24 : 28
+                                implicitWidth: networkLabel.implicitWidth + 26
+                                Caption { id: networkLabel; text: "Wake-on-LAN"; color: win.emphasis; anchors.centerIn: parent; font.pixelSize: 12; font.bold: true }
+                            }
+                        }
+                        GridLayout {
+                            Layout.fillHeight: true
+                            Layout.fillWidth: true
+                            columns: 2
+                            columnSpacing: 14
+                            rowSpacing: compact ? 4 : 9
+                            Datum { title: w.target_mac; value: win.device?.mac || "" }
+                            Datum { title: w.broadcast; value: win.device?.destination || "" }
+                            Datum { title: w.bridge; value: bridge.endpoint }
+                            Datum { title: "Wakey Agent"; value: win.device?.control || "" }
+                        }
+                    }
+                }
             }
         }
         RowLayout {
             spacing: 8
-            Icon { name: "network"; ink: c.accent; implicitWidth: 15; implicitHeight: 15 }
-            Caption { text: win.notice || (win.device?.control ? w.power_controls + " · " + win.device.control : w.local)
-                Layout.fillWidth: true; color: win.notice ? c.accent : c.foreground; font.pixelSize: 12 }
-            Caption { text: "127.0.0.1:8787"; font.pixelSize: 12; opacity: 0.8 }
+            visible: !compact
+            Repeater {
+                model: [c.accent, c.green, c.red]
+                Rectangle { required property string modelData; color: modelData; height: 9; width: 9; radius: 5; visible: !win.notice }
+            }
+            Notice {}
         }
     }
     component FormField: TextField {
         Layout.fillWidth: true
         color: win.c.bright_foreground
         placeholderTextColor: win.c.foreground
-        padding: 11
+        padding: 10
         background: Rectangle {
             color: win.c.dark_background
-            radius: 7
+            radius: 14
             border.color: parent.activeFocus ? win.c.accent : win.c.muted
         }
     }
@@ -335,9 +472,9 @@ ApplicationWindow {
         padding: 22
         property string issue: ""
         onOpened: { issue = ""; label.forceActiveFocus() }
-        background: Rectangle { color: c.background; radius: 14; border.color: c.muted }
+        background: Rectangle { color: win.surface; radius: 28 }
         contentItem: ColumnLayout {
-            spacing: 12
+            spacing: compact ? 7 : 11
             Caption { text: w.no_device; font.bold: true; font.pixelSize: 19; color: c.bright_foreground }
             FormField { id: label; objectName: "label"; placeholderText: w.device_id + " · studio" }
             FormField { id: mac; objectName: "mac"; placeholderText: w.target_mac + " · 02:AB:CD:EF:01:23" }
@@ -346,12 +483,28 @@ ApplicationWindow {
                 Caption { text: w.port }
                 FormField { id: port; objectName: "port"; text: "9"; validator: IntValidator { bottom: 1; top: 65535 } }
             }
-            CheckBox {
+            Switch {
                 id: paired
                 objectName: "paired"
+                Layout.fillWidth: true
                 text: w.power_controls
-                palette.windowText: c.foreground
-                contentItem: Caption { text: paired.text; leftPadding: paired.indicator.width + 9; verticalAlignment: Text.AlignVCenter }
+                padding: 0
+                indicator: Rectangle {
+                    x: paired.mirrored ? 0 : paired.width - width
+                    y: (paired.height - height) / 2
+                    implicitWidth: 49; implicitHeight: 28
+                    radius: 14
+                    color: paired.checked ? c.accent : c.muted
+                    border.width: paired.visualFocus ? 2 : 0
+                    border.color: c.bright_foreground
+                    Rectangle {
+                        width: 20; height: 20; radius: 10; y: 4
+                        x: paired.checked !== paired.mirrored ? 25 : 4
+                        color: paired.checked ? win.onAccent : win.surface
+                        Behavior on x { NumberAnimation { duration: 135 } }
+                    }
+                }
+                contentItem: Caption { text: paired.text; horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter }
             }
             FormField { id: endpoint; objectName: "endpoint"; visible: paired.checked; placeholderText: "Wakey Agent · 192.168.1.20:8788" }
             Caption { text: add.issue; visible: !!add.issue; Layout.fillWidth: true; color: c.red; wrapMode: Text.Wrap; elide: Text.ElideNone }
@@ -383,7 +536,7 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         modal: true
         padding: 22
-        background: Rectangle { color: c.background; radius: 14; border.color: c.muted }
+        background: Rectangle { color: win.surface; radius: 28 }
         contentItem: ColumnLayout {
             spacing: 16
             Caption { text: "systemctl --user restart wakey.service"; color: c.bright_foreground }
@@ -407,7 +560,7 @@ ApplicationWindow {
         padding: 24
         onClosed: secret.clear()
         onOpened: secret.forceActiveFocus()
-        background: Rectangle { color: c.background; radius: 14; border.color: c.muted }
+        background: Rectangle { color: win.surface; radius: 28 }
         contentItem: ColumnLayout {
             spacing: 16
             Caption { text: (w[confirm.verb] || "") + " · " + confirm.targetId
@@ -423,7 +576,7 @@ ApplicationWindow {
                 color: win.c.bright_foreground
                 echoMode: TextInput.Password
                 padding: 12
-                background: Rectangle { color: win.c.dark_background; radius: 7; border.color: win.c.accent }
+                background: Rectangle { color: win.c.dark_background; radius: 14; border.color: win.c.accent }
             }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
