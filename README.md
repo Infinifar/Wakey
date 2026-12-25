@@ -5,7 +5,7 @@
 <h1 align="center">Wakey</h1>
 
 <p align="center">
-  用 Android、Windows 或 Linux 桌面唤醒电脑，远程关机、重启、睡眠或锁屏。
+  用 Android、Windows、macOS 或 Linux 桌面唤醒电脑，远程关机、重启、睡眠或锁屏。
 </p>
 <p align="center">
   <a href="https://github.com/Infinifar/Wakey/releases/latest">下载最新版</a> ·
@@ -19,7 +19,7 @@ Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手�
 
 - **Android 12–17** 支持[局域网发现](docs/deployment.md#discovery)、多桥接分组、[双向 TLS](docs/mtls.md)、设置备份和 13 种语言。蓝色眨眼图标将电源键融入笑脸，可在[设置中切换为系统配色](docs/android.md#图标配色)。
 - **远程控制** 由目标电脑上的 `wakey-agent` 执行。按设备授权，操作前确认目标。首次配置可用模拟模式验证。[配对指南](docs/control.md)
-- **跨平台桥接** 支持 Linux、Windows 和 Docker 的 AMD64 与 ARM64 构建，以及 Apple Silicon 和 [OpenWrt](deploy/openwrt/README.md)。Docker 内置 [MCP 服务](docs/mcp.md)，可供 AI 助手列出和唤醒已配置的设备。
+- **跨平台桥接** 支持 Linux、Windows 和 Docker 的 AMD64 与 ARM64 构建，以及 Intel Mac、Apple Silicon 和 [OpenWrt](deploy/openwrt/README.md)。Docker 内置 [MCP 服务](docs/mcp.md)，可供 AI 助手列出和唤醒已配置的设备。
 
 <p>
   <img src="docs/images/home-zh.png" width="270" alt="简体中文深色主题，局域网直发">
@@ -35,6 +35,10 @@ Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手�
   <img src="docs/images/windows-computer.png" width="440" alt="Windows 本机控制，深色主题下的操作权限和模拟模式">
   <img src="docs/images/windows-bridge.png" width="440" alt="Windows 唤醒桥接，浅色主题下的设备选择和网络参数">
 </p>
+
+### macOS · 菜单栏与登录自启
+
+SwiftUI 原生应用内置 Rust 本机控制和唤醒桥接，支持同时运行。关闭窗口后仍可从菜单栏查看状态、唤醒设备。登录自启和两项服务的启动选项可以单独设置。
 
 ### Linux · Omarchy 4.6
 
@@ -69,6 +73,8 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
 **飞牛 fnOS**　[原生应用](deploy/fnos/README.md)支持 x86-64 和 ARM64，需 fnOS 1.1.3100 或更高版本。安装时无需填写设备或令牌。管理员打开桌面上的 Wakey，选择最近与 NAS 通信的电脑，自动填入 MAC 和广播地址，也可以手动添加。保存后可直接唤醒。
 
 **Windows 图形版**　在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的成功构建中选 `Wakey-Windows-x64.exe` 或 `Wakey-Windows-arm64.exe`，下载后直接双击。界面使用 CPU 绘制，无需 DirectX 12。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。旧版 v0.4.0 Release 仍为命令行包。[使用与迁移指南](docs/deployment.md#desktop)
+
+**macOS 图形版**　在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 选择 `Wakey-macOS-arm64.zip`（Apple Silicon）或 `Wakey-macOS-x64.zip`（Intel）。支持 macOS 13 及以上，使用临时签名，尚未公证。[安装与自启设置](docs/deployment.md#macos)
 
 先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
 
@@ -109,6 +115,8 @@ python3 scripts/check-locales.py
 | --- | --- |
 | [apps/android](apps/android) | Kotlin、Jetpack Compose、Material 3 Expressive，设备编辑、保存和唤醒 |
 | [apps/windows](apps/windows) | Windows 单文件图形界面、便携配置和服务管理 |
+| [apps/macos](apps/macos) | SwiftUI、菜单栏、登录项和 Rust 静态库接口 |
+| [crates/desktop](crates/desktop) | Windows 和 macOS 共用的配置、凭据、服务启停与状态 |
 | [apps/linux](apps/linux) | Qt 6 QML 面板、Omarchy 主题、用户级安装器 |
 | [crates/agent](crates/agent) | 目标电脑上的固定电源操作、授权列表和模拟模式 |
 | [crates/control](crates/control) | 桥接与电脑之间的 Noise 加密通道 |

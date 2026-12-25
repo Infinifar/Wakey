@@ -120,10 +120,7 @@ impl App {
             Page::Bridge => {
                 let cfg = config::save_devices(&self.dir, &self.devices)?;
                 if start {
-                    self.bridge = Some(Service::start(Role::Bridge(
-                        cfg,
-                        ([127, 0, 0, 1], 8787).into(),
-                    ))?);
+                    self.bridge = Some(Service::start(Role::local_bridge(cfg))?);
                 }
             }
             Page::Guide => {}

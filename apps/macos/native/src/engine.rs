@@ -22,6 +22,8 @@ pub enum Request {
         devices: Vec<Device>,
         start: bool,
     },
+    ResumeAgent,
+    ResumeBridge,
     StopAgent,
     StopBridge,
     Status,
@@ -101,11 +103,16 @@ impl Engine {
                 config::devices(dir)?;
                 let cfg = config::save_devices(dir, &devices)?;
                 if start {
-                    self.bridge = Some(Service::start(Role::Bridge(
-                        cfg,
-                        ([127, 0, 0, 1], 8787).into(),
-                    ))?);
+                    self.bridge = Some(Service::start(Role::local_bridge(cfg))?);
                 }
+            }
+            Request::ResumeAgent => {
+                ensure!(self.agent.is_none(), "Agent already started");
+                self.agent = Some(Service::start(Role::resume_agent(dir)?)?);
+            }
+            Request::ResumeBridge => {
+                ensure!(self.bridge.is_none(), "Bridge already started");
+                self.bridge = Some(Service::start(Role::resume_bridge(dir)?)?);
             }
             Request::StopAgent => self.agent = None,
             Request::StopBridge => self.bridge = None,

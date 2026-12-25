@@ -23,6 +23,7 @@ Docker、OpenWrt、常开电脑是三种可选的桥接宿主。家中只有一�
 ## 实现分工
 
 - **Android** 用 `Route.Local` 和 `Route.Bridge` 表示两种配置。Compose 通过 ViewModel 管理设备列表、操作状态和提示。设备资料写入应用私有存储，令牌仅在当前 ViewModel 中按设备暂存。PKCS#12、密码和私有 CA 使用 Android Keystore 密钥加密，按设备与地址隔离。详见 [TLS 认证设计](mtls.md)。请求不跟随重定向，连接和读取超时各五秒。
+- **桌面应用** 的 Windows 界面和 macOS SwiftUI 界面共用 `crates/desktop`。本机控制与桥接各自持有 Tokio 运行时，可独立启停。macOS 将 Rust 静态库链接进主程序，通过进程内 C 接口收发结构化请求，菜单栏和窗口共用服务状态。登录项由系统的 `SMAppService` 管理。
 - **协议层** 的 Rust `Mac` 只能由通过校验的六字节单播地址构造。编码器返回固定长度数组。Android 在 Kotlin 中实现同一小段编码逻辑，避免为 102 字节的包引入 JNI 和多 ABI 动态库。两端用同一个示例地址和预期字节序列做回归测试。
 - **HTTP 桥接层** 在启动阶段一次性读取设备列表和令牌。Axum 处理 HTTP，Tokio 使用单线程异步运行时。共享只读配置，每台设备独立持有上次发送时间的互斥锁。同设备的并发请求只允许首个成功的请求发包，失败不消耗冷却时间。
 - **部署层** 处理进程生命周期和密钥文件权限。OpenWrt 的 LuCI 只读写 `wakey` UCI 命名空间，procd 在启动时将设备转成相同的 JSON 格式，令牌单独管理。Docker 和电脑端直接读取 JSON。

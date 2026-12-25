@@ -4,7 +4,9 @@
 
 ## 1. 在目标电脑配对
 
-把 `wakey-agent` 或 `wakey-agent.exe` 与 [agent.json 示例](../deploy/desktop/agent.example.json) 放在同一私有目录，将示例重命名为 `agent.json`。建议给网卡设置 DHCP 保留地址。监听地址必须是指定的内网 IPv4 和非特权端口。仅允许桥接主机访问 TCP 8788。每台电脑使用独立随机密钥，不能复用桥接令牌。
+使用 [Windows 或 macOS 图形版](deployment.md#desktop)时，在「本机控制」中设置设备 ID、监听地址和权限，点击「保存并启动」。首次保存会生成控制密钥，可直接复制到手机，再进入下方第 2 步。切换真实操作时请先停止服务，关闭模拟模式并确认重新启动。
+
+使用命令行版时，把 `wakey-agent` 或 `wakey-agent.exe` 与 [agent.json 示例](../deploy/desktop/agent.example.json) 放在同一私有目录，将示例重命名为 `agent.json`。建议给网卡设置 DHCP 保留地址。监听地址必须是指定的内网 IPv4 和非特权端口。仅允许桥接主机访问 TCP 8788。每台电脑使用独立随机密钥，不能复用桥接令牌。
 
 ```json
 {"id":"desk","listen":"192.168.1.20:8788","allow":["lock"]}

@@ -37,7 +37,7 @@ xcrun swiftc -swift-version 5 -O -parse-as-library \
   -framework AppKit -framework SwiftUI -framework ServiceManagement \
   -framework SystemConfiguration -framework CoreFoundation -framework Security -liconv \
   -o "$bundle/MacOS/Wakey"
-lipo -verify_arch "$cpu" "$bundle/MacOS/Wakey"
+test "$(lipo -archs "$bundle/MacOS/Wakey")" = "$cpu"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose "$app"
 archive="$out/Wakey-macOS-$1.zip"

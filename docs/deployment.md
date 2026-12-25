@@ -57,7 +57,7 @@ docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docke
 <a id="desktop"></a>
 ## 电脑端
 
-Windows 提供单文件图形版。各平台也保留命令行常驻程序。直接使用预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
+Windows 提供单文件 EXE，macOS 提供原生应用。各平台保留命令行常驻程序。直接使用命令行预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
 
 ### Windows 10/11 x64 与 Windows 11 ARM64
 
@@ -96,9 +96,33 @@ notepad.exe devices.json
 
 若通过任务计划程序登录时启动，需将「起始于」设为配置目录，运行账户需可读这两个文件。
 
-### Linux 与 macOS
+<a id="macos"></a>
+### macOS 13 及以上
 
-Linux 预编译包内的 `bin/` 含桥接与可选的电脑控制代理，支持 ARM64 和 AMD64。需要桌面界面时参见 [Omarchy 4.6 安装说明](omarchy.md)。macOS 预编译包为 ARM64（Apple Silicon），可在本机从源码构建。远程控制需另行[配对并授权](control.md)。
+从 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的成功构建下载 ZIP。在「关于本机」查看芯片，Apple Silicon 选 `Wakey-macOS-arm64.zip`，Intel 选 `Wakey-macOS-x64.zip`。解压后将 `Wakey.app` 拖入「应用程序」再打开。CI 仅使用本地临时签名（ad hoc），没有 Apple Developer ID 签名或公证。首次启动可能被 Gatekeeper 拦截。请先确认下载来源及校验值，再按系统的「隐私与安全性」提示处理，或在本机从源码构建。
+
+- **本机控制**　填写设备 ID、局域网 IP 和端口，选择权限后点花形按钮。默认只勾选锁屏，启动时只模拟操作。按[配对指南](control.md)在手机上测试，再停止服务，关闭模拟模式并确认启动。macOS 可能请求本地网络、自动化及辅助功能权限。
+- **唤醒桥接**　添加电脑，填写 MAC 和广播地址。点击「唤醒」可直接发包。要让手机连接，点右下角「保存并启动」，服务只监听 `127.0.0.1:8787`。自行配置手机可访问的 HTTPS 入口。桥接令牌与控制密钥分开生成。
+- **菜单栏**　红色关闭按钮和 ⌘W 只关闭窗口。点击菜单栏的电源图标可查看两项服务的状态、唤醒设备或重新打开窗口。选择「退出 Wakey」或按 ⌘Q 才会停止两项服务。电脑睡眠时如需从外部唤醒它，请把桥接部署在另一台常开的设备上。
+- **登录时启动**　在「设置与指南」勾选「登录 Mac 时打开 Wakey」。若系统需要确认，请打开「系统设置 → 通用 → 登录项」允许 Wakey。保存配置后，可以分别选择启动时开启桥接和模拟控制。真实操作授权不会跨启动保留。自启在当前用户登录后生效。
+- **配置与升级**　文件保存在 `~/Library/Application Support/Wakey/`，右上角文件夹按钮可直接打开。替换应用保留配置。从命令行版迁移时，先退出旧进程，再把已有的 `agent.json`、`control.key`、`devices.json` 和 `bridge.token` 移到这个私有目录。不要分享密钥文件。
+
+#### 从源码打包
+
+在安装了 Xcode 和 rustup 的 Mac 上，从仓库根目录执行下列命令。构建单个架构时只需相应的 Rust 目标。
+
+```sh
+rustup toolchain install 1.91.1 --profile minimal
+rustup target add --toolchain 1.91.1 aarch64-apple-darwin x86_64-apple-darwin
+bash scripts/package-macos.sh arm64
+bash scripts/package-macos.sh x64
+```
+
+默认输出到 `target/packages/`。CI 分别在两种架构上检查窗口、签名和可执行文件，发布新的 GitHub Release 时会在检查通过后附加两份 ZIP。旧版 Release 的附件保持不变。
+
+### Linux 与 macOS 命令行版
+
+Linux 预编译包内的 `bin/` 含桥接与可选的电脑控制代理，支持 ARM64 和 AMD64。需要桌面界面时参见 [Omarchy 4.6 安装说明](omarchy.md)。macOS 命令行包分别为 `wakey-macos-arm64.tar.gz` 和 `wakey-macos-x64.tar.gz`。远程控制需另行[配对并授权](control.md)。
 
 ```sh
 ./target/release/wakey-bridge

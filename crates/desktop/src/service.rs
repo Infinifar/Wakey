@@ -12,6 +12,32 @@ pub enum Role {
     Bridge(wakey_bridge::Config, SocketAddr),
 }
 
+impl Role {
+    pub fn local_bridge(config: wakey_bridge::Config) -> Self {
+        Self::Bridge(config, ([127, 0, 0, 1], 8787).into())
+    }
+
+    /// Only resume a complete, existing configuration. Never fill in missing
+    /// files, generate credentials or resume a previous live authorization.
+    pub fn resume_agent(dir: &std::path::Path) -> Result<Self> {
+        let json = std::fs::read_to_string(dir.join("agent.json"))?;
+        let key = crate::config::secret(dir, crate::config::KEY)?;
+        Ok(Self::Agent(
+            wakey_agent::settings(&json)?,
+            wakey_control::parse_key(&key)?,
+            true,
+        ))
+    }
+
+    pub fn resume_bridge(dir: &std::path::Path) -> Result<Self> {
+        let json = std::fs::read_to_string(dir.join("devices.json"))?;
+        let token = crate::config::secret(dir, crate::config::TOKEN)?;
+        Ok(Self::local_bridge(wakey_bridge::Config::parse(
+            &json, &token,
+        )?))
+    }
+}
+
 pub struct Service {
     pub endpoint: Option<SocketAddr>,
     ready: Receiver<SocketAddr>,

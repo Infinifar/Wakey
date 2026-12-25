@@ -34,6 +34,9 @@ fn post(addr: SocketAddr, route: &str, token: &str, body: &str) -> u16 {
 fn portable_dual_service_round_trip() {
     let dir = std::env::temp_dir().join(format!("wakey-test-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
+    assert!(Role::resume_agent(&dir).is_err());
+    assert!(Role::resume_bridge(&dir).is_err());
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
     let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = tcp.local_addr().unwrap();
     let pc = Computer {
@@ -49,7 +52,7 @@ fn portable_dual_service_round_trip() {
         destination: udp.local_addr().unwrap().to_string(),
         control: pc.listen.clone(),
     }];
-    let (settings, key) = config::save_computer(&dir, &pc).unwrap();
+    let (_, key) = config::save_computer(&dir, &pc).unwrap();
     let cfg = config::save_devices(&dir, &devices).unwrap();
     let secret = config::secret(&dir, KEY).unwrap();
     let token = config::secret(&dir, TOKEN).unwrap();
@@ -62,7 +65,12 @@ fn portable_dual_service_round_trip() {
     let (_, again) = config::save_computer(&dir, &pc).unwrap();
     assert_eq!(key, again);
     drop(tcp);
-    let (agent, bound) = started(Role::Agent(settings, key, true));
+    let resumed = Role::resume_agent(&dir).unwrap();
+    assert!(matches!(resumed, Role::Agent(_, _, true)));
+    assert!(
+        matches!(Role::resume_bridge(&dir).unwrap(), Role::Bridge(_, a) if a.to_string() == "127.0.0.1:8787")
+    );
+    let (agent, bound) = started(resumed);
     assert_eq!(addr, bound);
     let (bridge, http) = started(Role::Bridge(cfg, ([127, 0, 0, 1], 0).into()));
     assert_eq!(post(http, "power/lock", &token, &secret), 200);

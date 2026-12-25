@@ -63,8 +63,12 @@ final class Model: ObservableObject {
         hasToken = initial.hasToken == true
         resumeAgent = preferences?.bool(forKey: "resumeAgent") == true
         resumeBridge = preferences?.bool(forKey: "resumeBridge") == true
-        if resumeAgent && hasKey && agentError == nil { save(.computer, start: true) }
-        if resumeBridge && hasToken && bridgeError == nil { save(.bridge, start: true) }
+        if resumeAgent && agentError == nil {
+            perform(Request(op: "resumeAgent")) { _ in self.agent = ServiceState(endpoint: "") }
+        }
+        if resumeBridge && bridgeError == nil {
+            perform(Request(op: "resumeBridge")) { _ in self.bridge = ServiceState(endpoint: "") }
+        }
     }
 
     func t(_ zh: String, _ en: String) -> String { chinese ? zh : en }

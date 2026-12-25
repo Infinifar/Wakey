@@ -53,6 +53,20 @@ fn swift_boundary_and_lifecycle() {
     }
     assert!(status["agent"]["error"].is_string());
     assert!(status.get("secret").is_none());
+    let endpoint = listener.local_addr().unwrap().to_string();
+    drop(listener);
+    assert_eq!(call(json!({"op":"resumeAgent"})), json!({}));
+    for _ in 0..150 {
+        status = call(json!({"op":"status"}));
+        if status["agent"]["endpoint"] == endpoint {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(status["agent"]["endpoint"], endpoint);
+    assert_eq!(call(json!({"op":"stopAgent"})), json!({}));
+    assert_eq!(call(json!({"op":"status"}))["agent"], json!({}));
+    assert_eq!(call(json!({"op":"key"})), key);
     assert_eq!(call(json!({"op":"quit"})), json!({}));
     fs::remove_dir_all(dir).unwrap();
 }
