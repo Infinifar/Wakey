@@ -1,5 +1,5 @@
 appname=wakey
-version=0.4.2
+version=0.5.0
 display_name=Wakey
 desc=在局域网内唤醒电脑，通过配对的 Wakey Agent 控制电源。可在桌面应用中选择局域网设备并管理唤醒设置。
 platform=@PLATFORM@

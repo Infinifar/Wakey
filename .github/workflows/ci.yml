@@ -161,6 +161,13 @@ jobs:
           cargo +1.91.1 build --locked --release --features fnos -p wakey-bridge --target ${{ matrix.target }}
           python3 scripts/package-fnos.py "$arch" target/${{ matrix.target }}/release/wakey-bridge "$RUNNER_TEMP" --fnpack "$RUNNER_TEMP/fnpack" --nosign
           python3 scripts/fnos_smoke.py "$RUNNER_TEMP"/wakey-fnos-*.fpk
+      - name: Retain verified fnOS test builds separately from signed releases
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: fnos-test-${{ matrix.name }}
+          path: ${{ runner.temp }}/wakey-fnos-*-unsigned.fpk
+          if-no-files-found: error
       - if: runner.os == 'Linux'
         run: |
           cargo +1.91.1 build --locked --features mcp

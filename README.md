@@ -77,9 +77,9 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。支持添加
 
 **飞牛 fnOS**　[原生应用](deploy/fnos/README.md)支持 x86-64 和 ARM64，需 fnOS 1.1.3100 或更高版本。安装时无需填写设备或令牌。管理员打开桌面上的 Wakey，选择最近与 NAS 通信的电脑，自动填入 MAC 和广播地址，也可以手动添加。保存后可直接唤醒。
 
-**Windows 图形版**　在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的成功构建中选 `Wakey-Windows-x64.exe` 或 `Wakey-Windows-arm64.exe`，下载后直接双击。界面使用 CPU 绘制，无需 DirectX 12。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。旧版 v0.4.0 Release 仍为命令行包。[使用与迁移指南](docs/deployment.md#desktop)
+**Windows 图形版**　在 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 选择 `Wakey-Windows-x64.exe` 或 `Wakey-Windows-arm64.exe`，下载后直接双击。界面使用 CPU 绘制，无需 DirectX 12。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。[使用与迁移指南](docs/deployment.md#desktop)
 
-**macOS 图形版**　在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 选择 `Wakey-macOS-arm64.zip`（Apple Silicon）或 `Wakey-macOS-x64.zip`（Intel）。支持 macOS 13 及以上，使用临时签名，尚未公证。[安装与自启设置](docs/deployment.md#macos)
+**macOS 图形版**　在 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 选择 `Wakey-macOS-arm64.zip`（Apple Silicon）或 `Wakey-macOS-x64.zip`（Intel）。支持 macOS 13 及以上，使用临时签名，尚未公证。[安装与自启设置](docs/deployment.md#macos)
 
 先在主板固件、网卡驱动和电源设置中开启 Wake-on-LAN。优先用有线网卡，确认待机时网卡仍有供电。桥接主机要和目标网卡处于同一广播域，通常只需部署上表中的一种桥接方案。
 

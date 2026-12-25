@@ -52,7 +52,7 @@ docker buildx build --load --platform linux/arm64 -t wakey:local -f deploy/docke
 docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docker/Dockerfile .
 ```
 
-若使用预构建离线包，可执行 `docker load -i Wakey-0.4.0-docker-linux-arm64.tar.gz` 和 `docker tag wakey:0.4.0-arm64 wakey:local`，AMD64 将两个命令中的 `arm64` 换成 `amd64`。完成设备清单与令牌设置后执行 `docker compose up -d --no-build`。不需要同时加载两个架构。
+若使用预构建离线包，可执行 `docker load -i Wakey-0.5.0-docker-linux-arm64.tar.gz` 和 `docker tag wakey:0.5.0-arm64 wakey:local`，AMD64 将两个命令中的 `arm64` 换成 `amd64`。完成设备清单与令牌设置后执行 `docker compose up -d --no-build`。不需要同时加载两个架构。
 
 <a id="desktop"></a>
 ## 电脑端
@@ -99,7 +99,7 @@ notepad.exe devices.json
 <a id="macos"></a>
 ### macOS 13 及以上
 
-从 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的成功构建下载 ZIP。在「关于本机」查看芯片，Apple Silicon 选 `Wakey-macOS-arm64.zip`，Intel 选 `Wakey-macOS-x64.zip`。解压后将 `Wakey.app` 拖入「应用程序」再打开。CI 仅使用本地临时签名（ad hoc），没有 Apple Developer ID 签名或公证。首次启动可能被 Gatekeeper 拦截。请先确认下载来源及校验值，再按系统的「隐私与安全性」提示处理，或在本机从源码构建。
+从 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载 ZIP。在「关于本机」查看芯片，Apple Silicon 选 `Wakey-macOS-arm64.zip`，Intel 选 `Wakey-macOS-x64.zip`。解压后将 `Wakey.app` 拖入「应用程序」再打开。CI 仅使用本地临时签名（ad hoc），没有 Apple Developer ID 签名或公证。首次启动可能被 Gatekeeper 拦截。请先确认下载来源及校验值，再按系统的「隐私与安全性」提示处理，或在本机从源码构建。
 
 - **本机控制**　填写设备 ID、局域网 IP 和端口，选择权限后点花形按钮。默认只勾选锁屏，启动时只模拟操作。按[配对指南](control.md)在手机上测试，再停止服务，关闭模拟模式并确认启动。macOS 可能请求本地网络、自动化及辅助功能权限。
 - **唤醒桥接**　添加电脑，填写 MAC 和广播地址。点击「唤醒」可直接发包。要让手机连接，点右下角「保存并启动」，服务只监听 `127.0.0.1:8787`。自行配置手机可访问的 HTTPS 入口。桥接令牌与控制密钥分开生成。

@@ -27,7 +27,7 @@
 - 首次启动自动生成桥接令牌。在「快捷操作 → 桥接令牌」中显示或复制。未添加设备时，入口在右上角。重新生成后旧令牌立即失效，需要更新所有手机。
 - Android 客户端的「添加设备 → 桥接」使用你自行提供的 HTTPS 地址、设备 ID 和桥接令牌。Wakey 不修改 NAS 的网络接入设置。独立的手机 API 只监听 `127.0.0.1:8787`，勿将明文端口暴露到公网。
 - 管理页面通过[管理员桌面入口](https://developer.fnnas.com/docs/core-concepts/app-entry/)访问，路径为 `/app/wakey`。应用通过专用 Unix 套接字接收飞牛转交的请求并检查管理员身份。手机端口不提供管理接口。
-- 从 0.4.0 或 0.4.1 升级到 0.4.2 时保留 `$TRIM_PKGETC/devices.json` 和 `$TRIM_PKGETC/bridge.token`。请使用升级方式，避免卸载时清空配置。启动失败时查看 `$TRIM_PKGVAR/bridge.log`，检查端口占用、配置格式和套接字权限。
+- 从 0.4.x 升级到 0.5.0 时保留 `$TRIM_PKGETC/devices.json` 和 `$TRIM_PKGETC/bridge.token`。请使用升级方式，避免卸载时清空配置。启动失败时查看 `$TRIM_PKGVAR/bridge.log`，检查端口占用、配置格式和套接字权限。
 
 ## 从源码构建
 
@@ -42,7 +42,7 @@ python3 scripts/package-fnos.py amd64 target/x86_64-unknown-linux-musl/release/w
 python3 scripts/package-fnos.py arm64 target/aarch64-unknown-linux-musl/release/wakey-bridge target/packages --nosign
 ```
 
-在架构匹配的 Linux 测试机上执行 `python3 scripts/fnos_smoke.py 路径.fpk`。只用于自己构建的包，测试会执行包内脚本并临时占用回环端口 8787。CI 只测试本地调试包，不发布未签名 FPK。
+在架构匹配的 Linux 测试机上执行 `python3 scripts/fnos_smoke.py 路径.fpk`。只用于自己构建的包，测试会执行包内脚本并临时占用回环端口 8787。在 [GitHub Actions](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 中打开对应版本的成功构建，下载 `fnos-test-linux-amd64` 或 `fnos-test-linux-arm64` 并解压。标有 `unsigned` 的 FPK 仅供本地测试，正式版附件中不包含未签名的 FPK。
 
 可在安装了 Python Playwright 和 Chromium 的开发机上运行 `python3 scripts/fnos_ui_smoke.py`，使用模拟数据检查设备切换、唤醒目标、令牌隐藏、断线重试和窄屏布局。此项测试不会访问 NAS 或发送真实唤醒包。
 

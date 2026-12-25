@@ -2327,7 +2327,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "wakey-agent"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -2338,7 +2338,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-bridge"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2353,7 +2353,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-control"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "getrandom",
@@ -2364,7 +2364,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-desktop"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2381,7 +2381,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-desktop-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "getrandom",
@@ -2396,7 +2396,7 @@ dependencies = [
 
 [[package]]
 name = "wakey-wol"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "wasi"
