@@ -1,7 +1,6 @@
 #![windows_subsystem = "windows"]
 mod app;
-mod config;
-mod service;
+use wakey_desktop_core::{config, service};
 #[cfg(test)]
 mod tests;
 mod widgets;

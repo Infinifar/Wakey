@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleExecutable</key><string>Wakey</string>
+    <key>CFBundleName</key><string>Wakey</string>
+    <key>CFBundleIdentifier</key><string>io.github.infinifar.Wakey</string>
+    <key>CFBundleIconFile</key><string>Wakey.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.4.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Wakey needs local network access to send wake packets and communicate with your paired computers.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Wakey asks System Events to perform only the remote actions you enabled for this Mac.</string>
+</dict>
+</plist>

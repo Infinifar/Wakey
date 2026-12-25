@@ -1,4 +1,4 @@
-//! Portable configuration. The selected directory always belongs to the executable.
+//! Per-user desktop configuration. Each application selects its own directory.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -100,10 +100,20 @@ pub fn devices(dir: &Path) -> Result<Vec<Device>> {
     Ok(items)
 }
 
+fn new_file(path: &Path) -> std::io::Result<fs::File> {
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.write(true).create_new(true).open(path)
+}
+
 fn save(dir: &Path, name: &str, contents: &str) -> Result<()> {
     // Never truncate the last known configuration on a short write.
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+    let mut file = new_file(&tmp)?;
     let result = (|| {
         writeln!(file, "{contents}")?;
         file.sync_all()?;
@@ -136,7 +146,7 @@ fn ensure_secret(dir: &Path, name: &str) -> Result<String> {
         let mut bytes = [0u8; 32];
         getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("{e}"))?;
         let text: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-        let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
+        let mut file = new_file(&path)?;
         writeln!(file, "{text}")?;
         file.sync_all()?;
     }

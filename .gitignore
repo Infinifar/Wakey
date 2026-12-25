@@ -33,3 +33,5 @@ __pycache__/
 /apps/windows/agent.json
 /apps/windows/devices.json
 /apps/windows/bridge.token
+
+/apps/macos/native/target/

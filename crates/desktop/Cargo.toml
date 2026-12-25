@@ -1,0 +1,21 @@
+[package]
+name = "wakey-desktop-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+getrandom = "0.4"
+if-addrs = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync"] }
+wakey-agent = { path = "../agent" }
+wakey-bridge = { path = "../bridge" }
+wakey-control = { path = "../control" }

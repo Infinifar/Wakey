@@ -766,6 +766,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "wakey-desktop-core"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "getrandom",
+ "if-addrs",
+ "serde",
+ "serde_json",
+ "tokio",
+ "wakey-agent",
+ "wakey-bridge",
+ "wakey-control",
+]
+
+[[package]]
 name = "wakey-wol"
 version = "0.4.0"
 

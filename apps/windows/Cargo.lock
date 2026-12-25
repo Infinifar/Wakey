@@ -2371,19 +2371,27 @@ dependencies = [
  "egui",
  "egui-winit",
  "egui_software_backend",
- "getrandom",
- "if-addrs",
  "image",
  "rfd",
+ "softbuffer",
+ "wakey-desktop-core",
+ "winit",
+ "winresource",
+]
+
+[[package]]
+name = "wakey-desktop-core"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "getrandom",
+ "if-addrs",
  "serde",
  "serde_json",
- "softbuffer",
  "tokio",
  "wakey-agent",
  "wakey-bridge",
  "wakey-control",
- "winit",
- "winresource",
 ]
 
 [[package]]
