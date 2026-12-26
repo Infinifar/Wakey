@@ -5,6 +5,7 @@ use std::{fs, path::PathBuf};
 use wakey_desktop_core::{
     config::{self, Computer, Device, KEY, TOKEN},
     service::{Role, Service},
+    startup::Startup,
 };
 
 #[derive(Deserialize)]
@@ -21,6 +22,13 @@ pub enum Request {
     Bridge {
         devices: Vec<Device>,
         start: bool,
+    },
+    Startup,
+    SetStartup {
+        agent: bool,
+        bridge: bool,
+        live: bool,
+        computer: Option<Computer>,
     },
     ResumeAgent,
     ResumeBridge,
@@ -94,6 +102,8 @@ impl Engine {
                 ensure!(self.agent.is_none(), "Stop the agent before editing");
                 config::computer(dir)?; // Never replace an unreadable file with defaults.
                 let (settings, key) = config::save_computer(dir, &computer)?;
+                // Drop any approval invalidated by a change before the next launch.
+                Startup::load(dir)?;
                 if start {
                     self.agent = Some(Service::start(Role::Agent(settings, key, simulate))?);
                 }
@@ -106,9 +116,27 @@ impl Engine {
                     self.bridge = Some(Service::start(Role::local_bridge(cfg))?);
                 }
             }
+            Request::Startup => {
+                if dir.join("startup.json").try_exists()? {
+                    return Ok(startup_status(&Startup::load(dir)?));
+                }
+            }
+            Request::SetStartup {
+                agent,
+                bridge,
+                live,
+                computer,
+            } => {
+                let mut prefs = Startup::load(dir)?;
+                prefs.update(dir, agent, bridge, live, computer.as_ref())?;
+                return Ok(startup_status(&prefs));
+            }
             Request::ResumeAgent => {
                 ensure!(self.agent.is_none(), "Agent already started");
-                self.agent = Some(Service::start(Role::resume_agent(dir)?)?);
+                let role = Startup::load(dir)?.agent_role(dir)?;
+                let simulated = matches!(role, Role::Agent(_, _, true));
+                self.agent = Some(Service::start(role)?);
+                return Ok(json!({"live":!simulated}));
             }
             Request::ResumeBridge => {
                 ensure!(self.bridge.is_none(), "Bridge already started");
@@ -128,4 +156,8 @@ impl Engine {
         }
         Ok(json!({}))
     }
+}
+
+fn startup_status(prefs: &Startup) -> Value {
+    json!({"resumeAgent":prefs.agent,"resumeBridge":prefs.bridge,"live":prefs.live()})
 }

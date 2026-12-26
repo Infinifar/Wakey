@@ -55,7 +55,17 @@ fn swift_boundary_and_lifecycle() {
     assert!(status.get("secret").is_none());
     let endpoint = listener.local_addr().unwrap().to_string();
     drop(listener);
-    assert_eq!(call(json!({"op":"resumeAgent"})), json!({}));
+    assert_eq!(call(json!({"op":"startup"})), json!({}));
+    let simulated = json!({"op":"setStartup","agent":true,"bridge":false,"live":false});
+    assert_eq!(call(simulated.clone())["live"], false);
+    let mut enable = json!({"op":"setStartup","agent":true,"bridge":false,"live":true});
+    assert!(call(enable.clone())["error"].is_string());
+    enable["computer"] =
+        serde_json::from_slice(&fs::read(dir.join("agent.json")).unwrap()).unwrap();
+    assert_eq!(call(enable)["live"], true);
+    assert_eq!(call(json!({"op":"startup"}))["live"], true);
+    assert_eq!(call(simulated)["live"], false);
+    assert_eq!(call(json!({"op":"resumeAgent"}))["live"], false);
     for _ in 0..150 {
         status = call(json!({"op":"status"}));
         if status["agent"]["endpoint"] == endpoint {

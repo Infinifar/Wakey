@@ -9,6 +9,7 @@ Item {
     implicitWidth: 24
     implicitHeight: 24
     readonly property var lines: ({
+        "settings": "M3 6 H6 M10 6 H21 M3 12 H14 M18 12 H21 M3 18 H8 M12 18 H21 M6 6 A2 2 0 1 0 10 6 A2 2 0 1 0 6 6 M14 12 A2 2 0 1 0 18 12 A2 2 0 1 0 14 12 M8 18 A2 2 0 1 0 12 18 A2 2 0 1 0 8 18",
         "add": "M12 4 V20 M4 12 H20",
         "wake": "M12 2 V11 M6.1 5.5 A9 9 0 1 0 17.9 5.5",
         "shutdown": "M12 2 V11 M6.1 5.5 A9 9 0 1 0 17.9 5.5",

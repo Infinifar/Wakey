@@ -1,6 +1,8 @@
 """Exercise QML on an offscreen Qt platform, without real power or network calls."""
 import os
 from pathlib import Path
+import socket
+import subprocess
 import sys
 import tempfile
 
@@ -14,6 +16,7 @@ import main
 
 def exercise(directory):
     main.CONFIG = directory
+    os.environ["XDG_CONFIG_HOME"] = str(directory)
     os.environ["XDG_STATE_HOME"] = str(directory)
     current = directory / "omarchy/current"
     theme = current / "theme"
@@ -61,6 +64,46 @@ def exercise(directory):
         assert not backend.devices and backend.online
         assert find("firstDevice").property("visible") and not find("wake").property("visible")
         assert not find("lock").property("enabled")
+        find("settings").click()
+        QTest.qWait(100)
+        desktop = backend.desktop
+        assert not desktop.state["login"] and not desktop.state["live"]
+        assert not find("autoAgent").property("enabled")
+        assert not find("autoBridge").property("enabled")
+        assert find("localId").property("visible")
+        # Never register a real login item or start a service.
+        desktop.program = directory / 'Wakey test 100% "$".AppImage'
+        desktop.program.touch(mode=0o700)
+        find("login").click()
+        assert desktop.state["login"] and "100%%" in desktop.autostart.read_text()
+        find("login").click()
+        assert not desktop.autostart.exists()
+        find("localEndpoint").setProperty("text", "127.0.0.1:8788")
+        find("saveAgent").click()
+        assert desktop.state["ready"] and not desktop.state["running"]
+        assert desktop.keyfile.stat().st_mode & 0o777 == 0o600
+        assert desktop.saved["allow"] == ["lock"]
+        find("autoAgent").click()
+        find("autoLive").click()
+        QTest.qWait(100)
+        assert find("confirmAgent").property("visible") and not desktop.state["live"]
+        find("confirmAgentAction").click()
+        QTest.qWait(150)
+        assert desktop.state["live"] and desktop.keyfile.read_text().strip() not in desktop.file.read_text()
+        find("allow-restart").click()
+        find("saveAgent").click()
+        assert not desktop.state["live"] and "restart" in desktop.saved["allow"]
+        find("autoAgent").click()
+        assert not desktop.state["agent"]
+        assert not desktop.save("pc", "0.0.0.0:8788", ["lock"])
+        assert not desktop.save("pc", "127.0.0.1:8788", [])
+        find("simulation").click()
+        find("runAgent").click()
+        QTest.qWait(80)
+        assert find("confirmAgent").property("visible") and not desktop.state["running"]
+        find("confirmAgent").close()
+        find("settings").click()
+        QTest.qWait(100)
         QTest.keyClick(window, Qt.Key_N, Qt.ControlModifier)
         QTest.qWait(100)
         assert find("add").property("visible")
@@ -71,6 +114,9 @@ def exercise(directory):
         find("save").click()
         QTest.qWait(180)
         assert backend.devices[0]["id"] == "studio"
+        desktop.toggle("bridge", True)
+        assert desktop.state["bridge"]
+        desktop.toggle("bridge", False)
         find("restart").close()
         QTest.qWait(150)
         window.resize(720, 500)
@@ -112,8 +158,48 @@ def exercise(directory):
         QTest.qWait(520)
         assert backend.theme["accent"] == "#1e66f5"
         assert not window.grabWindow().isNull()
-        print("Qt Quick device creation, confirmation, secret isolation and live theme reload passed")
+        if os.getenv("WAKEY_TEST_AGENT"):
+            # Only dry-run on a private temporary directory and loopback. Never send actions.
+            binary = str(Path(os.environ["WAKEY_TEST_AGENT"]).resolve())
+            desktop.proc.setProgram(binary)
+            with socket.socket() as tmp:
+                tmp.bind(("127.0.0.1", 0))
+                addr = tmp.getsockname()
+            assert desktop.save("pc", "127.0.0.1:" + str(addr[1]), ["lock"])
+            desktop.toggle("agent", True)
+            desktop.restore()
+            for _ in range(100):
+                QTest.qWait(30)
+                try:
+                    with socket.create_connection(addr, timeout=0.1):
+                        break
+                except OSError:
+                    continue
+            else:
+                raise AssertionError("Dry-run agent failed to start")
+            assert desktop.state["running"] and not desktop.real
+            assert desktop.proc.arguments() == ["--dry-run"]
+            desktop.stop()
+            assert not desktop.state["running"]
+            desktop.toggle("live", True)
+            assert desktop.state["live"]
+            # Occupy the endpoint so even a matching approval cannot open a listener.
+            with socket.socket() as occupied:
+                occupied.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                occupied.bind(addr)
+                occupied.listen()
+                def rejected_resume(reason):
+                    result = subprocess.run([binary, "--resume"], cwd=directory,
+                                            capture_output=True, timeout=4, text=True)
+                    assert result.returncode and reason in result.stderr, result.stderr
+                rejected_resume("cannot bind agent listener")
+                desktop.keyfile.write_text("ab" * 32)
+                rejected_resume("Changed agent settings")
+            desktop.recheck()
+            assert not desktop.state["live"]
+        print("Qt Quick services, startup, permissions, secret isolation and live theme reload passed")
     finally:
+        backend.desktop.stop()
         backend.pool.shutdown(cancel_futures=True)
         window.close()
         del engine

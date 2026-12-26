@@ -15,12 +15,9 @@ final class Model: ObservableObject {
         didSet { preferences?.set(chinese, forKey: "chinese") }
     }
     @Published var login: SMAppService.Status = .notRegistered
-    @Published var resumeAgent = false {
-        didSet { preferences?.set(resumeAgent, forKey: "resumeAgent") }
-    }
-    @Published var resumeBridge = false {
-        didSet { preferences?.set(resumeBridge, forKey: "resumeBridge") }
-    }
+    @Published private(set) var resumeAgent = false
+    @Published private(set) var resumeBridge = false
+    @Published private(set) var resumeLive = false
     @Published var computer = Computer()
     @Published var devices = [Device(id: "desk")]
     @Published var selected = 0
@@ -61,10 +58,18 @@ final class Model: ObservableObject {
         if let list = initial.devices, !list.isEmpty { devices = list }
         hasKey = initial.hasKey == true
         hasToken = initial.hasToken == true
-        resumeAgent = preferences?.bool(forKey: "resumeAgent") == true
-        resumeBridge = preferences?.bool(forKey: "resumeBridge") == true
+        let settings = Request(op: "startup").send()
+        if let error = settings.error { failure = error; return }
+        // Existing installations may still have simulation preferences in UserDefaults.
+        resumeAgent = settings.resumeAgent ?? (preferences?.bool(forKey: "resumeAgent") == true)
+        resumeBridge = settings.resumeBridge ?? (preferences?.bool(forKey: "resumeBridge") == true)
+        resumeLive = settings.live == true
         if resumeAgent && agentError == nil {
-            perform(Request(op: "resumeAgent")) { _ in self.agent = ServiceState(endpoint: "") }
+            perform(Request(op: "resumeAgent")) { response in
+                self.agent = ServiceState(endpoint: "")
+                self.simulate = response.live != true
+                self.resumeLive = !self.simulate
+            }
         }
         if resumeBridge && bridgeError == nil {
             perform(Request(op: "resumeBridge")) { _ in self.bridge = ServiceState(endpoint: "") }
@@ -90,6 +95,19 @@ final class Model: ObservableObject {
             if enabled { try SMAppService.mainApp.register() }
             else { try SMAppService.mainApp.unregister() }
         } catch { failure = error.localizedDescription }
+    }
+
+    func setStartup(agent: Bool? = nil, bridge: Bool? = nil, live: Bool? = nil) {
+        let request = Request(op: "setStartup", computer: live == true ? computer : nil,
+            agent: agent ?? resumeAgent, bridge: bridge ?? resumeBridge, live: live ?? resumeLive)
+        perform(request) { response in
+            self.resumeAgent = response.resumeAgent == true
+            self.resumeBridge = response.resumeBridge == true
+            self.resumeLive = response.live == true
+            self.preferences?.removeObject(forKey: "resumeAgent")
+            self.preferences?.removeObject(forKey: "resumeBridge")
+            self.notice(self.t("启动设置已保存", "Startup settings saved"))
+        }
     }
 
     func notice(_ text: String) {
@@ -128,6 +146,9 @@ final class Model: ObservableObject {
             let state = ServiceState(endpoint: start ? "" : nil)
             if local {
                 self.hasKey = true
+                if self.resumeLive {
+                    self.perform(Request(op: "startup")) { self.resumeLive = $0.live == true }
+                }
                 self.agent = state
             } else {
                 self.hasToken = true

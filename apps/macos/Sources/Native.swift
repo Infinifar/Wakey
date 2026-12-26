@@ -30,6 +30,9 @@ struct Reply: Decodable {
     var agent: ServiceState?
     var bridge: ServiceState?
     var secret: String?
+    var resumeAgent: Bool?
+    var resumeBridge: Bool?
+    var live: Bool?
 }
 
 struct Request: Encodable {
@@ -40,6 +43,9 @@ struct Request: Encodable {
     var start: Bool?
     var simulate: Bool?
     var device: Device?
+    var agent: Bool?
+    var bridge: Bool?
+    var live: Bool?
 
     func send() -> Reply {
         do {

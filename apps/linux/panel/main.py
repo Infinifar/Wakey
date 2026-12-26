@@ -15,8 +15,10 @@ from PySide6.QtGui import QGuiApplication, QDesktopServices, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
+import desktop_words
 import omarchy
 import storage
+import startup
 
 HERE = Path(__file__).resolve().parent
 CONFIG = Path.home() / ".config/wakey"
@@ -36,7 +38,7 @@ def labels():
     path = res / f"values-{tag}/strings.xml"
     if not path.is_file():
         path = res / "values/strings.xml"
-    return {it.attrib["name"]: it.text for it in ET.parse(path).getroot().findall("string")}
+    return desktop_words.labels(tag) | {it.attrib["name"]: it.text for it in ET.parse(path).getroot().findall("string")}
 
 
 def read_devices():
@@ -222,7 +224,7 @@ class Dashboard(QObject):
             self.service.start("/usr/bin/systemctl", ["--user", "start", "wakey.service"])
 
 
-def create_window(app, controller):
+def create_window(app, controller, *, launch=False, portable=False):
     QQuickStyle.setStyle("Basic")
     app.setApplicationName("Wakey")
     app.setDesktopFileName("io.github.infinifar.Wakey")
@@ -232,18 +234,24 @@ def create_window(app, controller):
     app.setWindowIcon(QIcon(str(icon)))
     app.setLayoutDirection(QLocale.system().textDirection())
     engine = QQmlApplicationEngine()
+    desktop = startup.Desktop(controller, CONFIG, HERE, portable)
+    controller.desktop = desktop
+    engine.rootContext().setContextProperty("desktop", desktop)
     engine.rootContext().setContextProperty("bridge", controller)
     engine.rootContext().setContextProperty("logo", QUrl.fromLocalFile(str(icon)))
     engine.load(QUrl.fromLocalFile(str(HERE / "Main.qml")))
     if not engine.rootObjects():
         raise RuntimeError("Could not load the Wakey panel")
+    app.aboutToQuit.connect(desktop.stop)
+    if launch and "--ui-smoke" not in sys.argv:
+        QTimer.singleShot(0, desktop.restore)
     return engine
 
 
 if __name__ == "__main__":
     app = QGuiApplication(sys.argv)
     panel = Dashboard()
-    engine = create_window(app, panel)
+    engine = create_window(app, panel, launch=True)
     status = app.exec()
     panel.pool.shutdown(cancel_futures=True)
     del engine

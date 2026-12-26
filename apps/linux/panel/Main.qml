@@ -25,6 +25,7 @@ ApplicationWindow {
         return luminance > 0.20 ? "#07122c" : "#ffffff"
     }
     readonly property color emphasis: Qt.tint(c.accent, Qt.alpha(c.bright_foreground, 0.25))
+    property bool settings: false
     property string chosenId: ""
     readonly property var device: devices.find(d => d.id === chosenId) || devices[0] || null
     property string notice: ""
@@ -79,9 +80,14 @@ ApplicationWindow {
         }
     }
 
-    Shortcut { sequence: "Ctrl+N"; enabled: !confirm.visible && !add.visible && !restart.visible; onActivated: add.open() }
+    Shortcut { sequence: "Ctrl+N"; enabled: !win.settings && !confirm.visible && !add.visible && !restart.visible; onActivated: add.open() }
+    Shortcut { sequence: "Ctrl+,"; enabled: !confirm.visible && !add.visible && !restart.visible; onActivated: win.settings = !win.settings }
     Shortcut { sequence: "Ctrl+R"; onActivated: bridge.reload() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
+    Connections {
+        target: desktop
+        function onNotice(text) { win.notice = text; noticeTimer.restart() }
+    }
     Connections {
         target: bridge
         function onReport(text) { win.notice = text; noticeTimer.restart() }
@@ -150,13 +156,26 @@ ApplicationWindow {
             Caption { text: "Wakey"; color: c.bright_foreground; font.pixelSize: 25; font.bold: true; font.letterSpacing: -0.9 }
             Item { Layout.fillWidth: true; visible: !compact || !win.notice }
             Notice { visible: compact && !!win.notice; horizontalAlignment: Text.AlignHCenter }
-            Tool { visible: !bridge.online && !win.device; glyph: "play"; ink: c.accent; text: "systemctl --user start wakey"; onClicked: bridge.startService() }
+            Tool {
+                objectName: "settings"
+                glyph: win.settings ? "network" : "settings"
+                text: win.settings ? w.bridge : w.settings
+                filled: win.settings
+                onClicked: { win.settings = !win.settings; win.notice = "" }
+            }
+            Tool { visible: !win.settings && !bridge.online && !win.device; glyph: "play"; ink: c.accent; text: "systemctl --user start wakey"; onClicked: bridge.startService() }
             Tool { glyph: "folder"; text: "~/.config/wakey"; onClicked: bridge.openConfig() }
             Tool { glyph: "reload"; text: "Ctrl+R"; onClicked: bridge.reload() }
-            Tool { visible: !!win.device; glyph: "add"; filled: true; text: w.no_device + " · Ctrl+N"; onClicked: add.open() }
+            Tool { visible: !win.settings && !!win.device; glyph: "add"; filled: true; text: w.no_device + " · Ctrl+N"; onClicked: add.open() }
+        }
+        Settings {
+            visible: win.settings
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            host: win
         }
         Item {
-            visible: !win.device
+            visible: !win.settings && !win.device
             Layout.fillWidth: true
             Layout.fillHeight: true
             ColumnLayout {
@@ -186,7 +205,7 @@ ApplicationWindow {
             }
         }
         RowLayout {
-            visible: !!win.device
+            visible: !win.settings && !!win.device
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: compact ? 14 : 24

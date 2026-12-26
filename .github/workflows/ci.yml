@@ -118,14 +118,6 @@ jobs:
           Move-Item dist/wakey-bridge.png wakey-bridge.png
           if ((Get-ChildItem -Force dist).Count -ne 1) { throw 'Expected just Wakey.exe' }
           Rename-Item dist/Wakey.exe '${{ matrix.exe }}'
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'Windows'
-        with:
-          name: preview-${{ matrix.name }}
-          path: |
-            wakey-window.png
-            wakey-bridge.png
-          if-no-files-found: error
       - name: Build and verify the per-user Windows installer
         if: runner.os == 'Windows'
         timeout-minutes: 8
@@ -135,6 +127,15 @@ jobs:
           $icon = Get-ChildItem 'target/${{ matrix.target }}/release/build/wakey-desktop-*/out/wakey.ico' | Select-Object -First 1
           ./scripts/package-windows.ps1 -Arch '${{ matrix.arch }}' -Icon $icon.FullName
           ./scripts/test-windows-setup.ps1 -Arch '${{ matrix.arch }}'
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: preview-${{ matrix.name }}
+          path: |
+            wakey-window.png
+            wakey-bridge.png
+            wakey-setup.png
+          if-no-files-found: error
       - name: Upload the Windows installer
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -208,7 +209,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 fontconfig
       - run: python -m pip install 'PySide6-Essentials>=6.8,<6.11'
-      - run: python scripts/panel_smoke.py
+      - name: Test desktop startup and inbound agent using loopback only
+        run: |
+          cargo build --locked -p wakey-agent
+          WAKEY_TEST_AGENT=target/debug/wakey-agent python scripts/panel_smoke.py
   android:
     # This image includes API 37 and Build Tools 36.0.0 under ANDROID_HOME.
     runs-on: ubuntu-24.04

@@ -29,19 +29,33 @@ async fn run() -> Result<()> {
     let setup_only = args == ["--setup"];
     let simulate = match args.as_slice() {
         [mode] if mode == "--dry-run" => true,
-        [mode] if mode == "--enable" => false,
+        [mode] if mode == "--enable" || mode == "--resume" => false,
         _ if setup_only || console::interactive() => {
             setup()?;
             true
         }
-        _ => anyhow::bail!("usage: wakey-agent --setup | --dry-run | --enable"),
+        _ => anyhow::bail!("usage: wakey-agent --setup | --dry-run | --enable | --resume"),
     };
-    let config = settings(&fs::read_to_string("agent.json").context("read agent.json")?)?;
+    let json = fs::read_to_string("agent.json").context("read agent.json")?;
+    let config = settings(&json)?;
     let key = parse_key(
         fs::read_to_string("control.key")
             .context("read control.key")?
             .trim(),
     )?;
+    if args == ["--resume"] {
+        // A changed profile between the panel check and bind must never go live.
+        #[derive(serde::Deserialize)]
+        struct Approval {
+            agent: bool,
+            approval: [u8; 32],
+        }
+        let saved: Approval = serde_json::from_slice(&fs::read("startup.json")?)?;
+        anyhow::ensure!(
+            saved.agent && saved.approval == wakey_agent::approval_stamp(&key, &json),
+            "Changed agent settings require confirmation"
+        );
+    }
     if setup_only {
         return Ok(());
     }

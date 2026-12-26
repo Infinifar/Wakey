@@ -16,6 +16,45 @@ function Invoke-Wizard($Path, $Options) {
 if ((Test-Path $install) -or (Get-Login)) { throw "Runner already has Wakey" }
 $setup = "$PWD\dist\Wakey-Windows-$Arch-Setup.exe"
 $portable = "$PWD\dist\Wakey-Windows-$Arch.exe"
+# Capture only this installer’s welcome window, never the runner desktop.
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WizardPreview {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Bounds { public int left, top, right, bottom; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Bounds b);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+}
+'@
+$wizard = Start-Process -FilePath $setup -ArgumentList '/SP- /LANG=zh' -PassThru
+try {
+    for ($i=0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        $child = Get-Process -Name "Wakey-Windows-$Arch-Setup*" -ErrorAction SilentlyContinue |
+            Where-Object { $_.MainWindowHandle -and $_.MainWindowTitle -like '*Wakey*' } | Select-Object -First 1
+        if (!$child) { continue }
+        Start-Sleep -Milliseconds 800
+        $bounds = New-Object WizardPreview+Bounds
+        $hwnd = $child.MainWindowHandle
+        if (![WizardPreview]::GetWindowRect($hwnd,[ref]$bounds)) { continue }
+        $width = $bounds.right - $bounds.left
+        $height = $bounds.bottom - $bounds.top
+        if ($width -lt 420 -or $height -lt 300) { continue }
+        $bitmap = [Drawing.Bitmap]::new($width,$height)
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $dc = $graphics.GetHdc()
+        try { $ok = [WizardPreview]::PrintWindow($hwnd,$dc,2) }
+        finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+        if ($ok) { $bitmap.Save("$PWD\wakey-setup.png",[Drawing.Imaging.ImageFormat]::Png) }
+        $bitmap.Dispose()
+        break
+    }
+} catch { Write-Warning "Welcome preview unavailable: $_" }
+finally {
+    if (!$wizard.HasExited) { $wizard.Kill($true); $wizard.WaitForExit() }
+}
 Invoke-Wizard $setup "/LANG=zh /DIR=""$install"" /TASKS=""login"""
 if ((Get-FileHash "$install\Wakey.exe").Hash -ne (Get-FileHash $portable).Hash) { throw 'Installed binary mismatch' }
 if ((Get-Login) -ne """$install\Wakey.exe""") { throw 'Login item missing' }

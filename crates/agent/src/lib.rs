@@ -14,6 +14,16 @@ use tokio::{
 };
 use wakey_control::{Action, Outcome, Session, private_endpoint, valid_id};
 
+/// Bind a local opt-in to the exact settings and pairing key read at launch.
+pub fn approval_stamp(key: &[u8; 32], json: &str) -> [u8; 32] {
+    use blake2::{Blake2s256, Digest};
+    Blake2s256::new()
+        .chain_update(key)
+        .chain_update(json.as_bytes())
+        .finalize()
+        .into()
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {

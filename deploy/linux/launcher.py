@@ -66,7 +66,7 @@ def launch():
     portable = "--portable" in sys.argv
     app = main.QGuiApplication(sys.argv)
     panel = PortableDashboard() if portable else main.Dashboard()
-    engine = main.create_window(app, panel)
+    engine = main.create_window(app, panel, launch=True, portable=portable)
     if "--ui-smoke" in sys.argv:
         QTimer.singleShot(400, app.quit)
     status = app.exec()

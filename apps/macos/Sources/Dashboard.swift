@@ -17,6 +17,7 @@ private struct Home: View {
     @ObservedObject var m: Model
     let c: Palette
     @State private var confirmLive = false
+    @State private var confirmStartup = false
     @State private var confirmRemove = false
 
     private var local: Bool { m.page == .computer }
@@ -58,6 +59,14 @@ private struct Home: View {
         } message: {
             Text(t("配对设备将能执行勾选的操作。关机或重启可能导致未保存的数据丢失。",
                    "Paired clients can perform the selected actions. Shutdown and restart can discard unsaved work."))
+        }
+        .alert(t("每次启动都允许真实操作？", "Allow remote actions on every launch?"), isPresented: $confirmStartup) {
+            Button(t("取消", "Cancel"), role: .cancel) {}
+            Button(t("确认授权", "Allow"), role: .destructive) { m.setStartup(live: true) }
+        } message: {
+            Text(m.computer.id + " · " + m.computer.allow.joined(separator: ", ") + "\n" +
+                 t("持有控制密钥的设备可执行上述操作，关机或重启可能导致未保存的数据丢失。",
+                   "Paired devices can perform these actions. Unsaved work may be lost."))
         }
         .alert(t("移除此设备？", "Remove this device?"), isPresented: $confirmRemove) {
             Button(t("取消", "Cancel"), role: .cancel) {}
@@ -317,7 +326,7 @@ private struct Home: View {
 
     private var settings: some View {
         HStack(spacing: 20) {
-            VStack(alignment: .leading, spacing: 21) {
+            VStack(alignment: .leading, spacing: 14) {
                 heading("power", t("启动设置", "Startup"))
                 Toggle(t("登录 Mac 时打开 Wakey", "Open Wakey at login"), isOn: Binding(
                     get: { m.login == .enabled || m.login == .requiresApproval }, set: { m.setLogin($0) }))
@@ -327,19 +336,27 @@ private struct Home: View {
                     }
                 }
                 Divider()
-                Toggle(t("启动时开启本机控制（模拟）", "Start agent in simulation"), isOn: $m.resumeAgent)
-                    .disabled(!m.resumeAgent && (!m.hasKey || m.agentError != nil))
-                Toggle(t("启动时开启唤醒桥接", "Start wake bridge"), isOn: $m.resumeBridge)
-                    .disabled(!m.resumeBridge && (!m.hasToken || m.bridgeError != nil))
-                Text(t("先保存对应配置。每次启动后，真实操作都需要手动确认。", "Save the configuration first. Real actions require confirmation on each launch."))
-                    .foregroundColor(c.muted).lineSpacing(5)
+                Group {
+                    Toggle(t("启动本机控制", "Start Wakey Agent"), isOn: Binding(
+                        get: { m.resumeAgent }, set: { m.setStartup(agent: $0) }))
+                        .disabled(!m.resumeAgent && (!m.hasKey || m.agentError != nil))
+                    Toggle(t("自启时允许真实操作", "Allow real actions on startup"), isOn: Binding(
+                        get: { m.resumeLive }, set: { if $0 { confirmStartup = true } else { m.setStartup(live: false) } }))
+                        .disabled(!m.resumeAgent)
+                    Toggle(t("启动唤醒桥接", "Start wake bridge"), isOn: Binding(
+                        get: { m.resumeBridge }, set: { m.setStartup(bridge: $0) }))
+                        .disabled(!m.resumeBridge && (!m.hasToken || m.bridgeError != nil))
+                }.disabled(m.busy)
+                Text(t("服务开关下次打开 Wakey 时生效。默认只模拟操作，修改配置或密钥后需重新授权。",
+                       "Changes apply next launch. Agent simulates by default. Changing its settings or key requires new approval."))
+                    .foregroundColor(c.muted).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 pill(t("打开配置目录", "Open configuration folder")) { NSWorkspace.shared.open(m.directory) }
             }.toggleStyle(.switch).padding(26).frame(maxWidth: .infinity, alignment: .leading).tile(c.card)
             VStack(alignment: .leading, spacing: 18) {
-                heading("desktopcomputer", t("本机控制", "This Mac"))
-                Text(t("勾选要允许的操作并以模拟模式启动。将本机地址和设备 ID 填入桥接配置，把控制密钥复制到手机。",
-                       "Start in simulation. Add this Mac’s address and ID to your bridge and copy the control key to Android."))
+                heading("desktopcomputer", t("本机控制 · Wakey Agent", "This Mac · Wakey Agent"))
+                Text(t("允许手机锁屏、睡眠、重启或关闭本机。先用模拟模式配对，将地址和设备 ID 填到桥接端，把控制密钥复制到手机。",
+                       "Allow your phone to lock, sleep, restart or shut down this Mac. Test pairing first. Put the ID and address on the bridge and the key on Android."))
                 Text(t("执行真实操作时，按系统提示允许自动化。锁屏可能还需要辅助功能权限。",
                        "Allow Automation when prompted. Locking may also require Accessibility."))
                 Divider()

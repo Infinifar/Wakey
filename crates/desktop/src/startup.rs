@@ -5,7 +5,6 @@ use crate::{
     service::Role,
 };
 use anyhow::{Result, ensure};
-use blake2::{Blake2s256, Digest};
 use serde::{Deserialize, Serialize};
 use std::{fs, path::Path};
 
@@ -32,11 +31,7 @@ impl Saved {
         Ok(Self { json, key })
     }
     fn stamp(&self) -> [u8; 32] {
-        Blake2s256::new()
-            .chain_update(self.key)
-            .chain_update(self.json.as_bytes())
-            .finalize()
-            .into()
+        wakey_agent::approval_stamp(&self.key, &self.json)
     }
 }
 

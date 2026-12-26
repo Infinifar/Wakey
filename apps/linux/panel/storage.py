@@ -6,6 +6,16 @@ import re
 from tempfile import NamedTemporaryFile
 
 
+def endpoint(control):
+    host, number = control.split(":")
+    local = IPv4Address(host)
+    private = any(local in IPv4Network(net) for net in
+                  ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+    if not private or not 1024 <= int(number) <= 65535:
+        raise ValueError("bad_ip")
+    return f"{local}:{int(number)}"
+
+
 def add(path, name, mac, address, port, control):
     if not re.fullmatch("[A-Za-z0-9_-]{1,48}", name):
         return "bad_id"
@@ -19,13 +29,7 @@ def add(path, name, mac, address, port, control):
         if ip.is_multicast or ip.is_unspecified or not 1 <= int(port) <= 65535:
             return "bad_ip"
         if control:
-            host, number = control.split(":")
-            local = IPv4Address(host)
-            private = any(local in IPv4Network(net) for net in
-                          ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
-            if not private or not 1024 <= int(number) <= 65535:
-                return "bad_ip"
-            control = f"{local}:{int(number)}"
+            control = endpoint(control)
     except ValueError:
         return "bad_ip"
     device = {"id": name, "mac": normalized, "destination": f"{ip}:{int(port)}"}
