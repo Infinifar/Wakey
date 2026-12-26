@@ -52,7 +52,7 @@ docker buildx build --load --platform linux/arm64 -t wakey:local -f deploy/docke
 docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docker/Dockerfile .
 ```
 
-若使用预构建离线包，可执行 `docker load -i Wakey-0.5.0-docker-linux-arm64.tar.gz` 和 `docker tag wakey:0.5.0-arm64 wakey:local`，AMD64 将两个命令中的 `arm64` 换成 `amd64`。完成设备清单与令牌设置后执行 `docker compose up -d --no-build`。不需要同时加载两个架构。
+若使用预构建离线包，可执行 `docker load -i Wakey-0.6.0-docker-linux-arm64.tar.gz` 和 `docker tag wakey:0.6.0-arm64 wakey:local`，AMD64 将两个命令中的 `arm64` 换成 `amd64`。完成设备清单与令牌设置后执行 `docker compose up -d --no-build`。不需要同时加载两个架构。
 
 <a id="desktop"></a>
 ## 电脑端

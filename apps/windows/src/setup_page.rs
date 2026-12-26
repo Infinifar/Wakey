@@ -54,6 +54,7 @@ impl Lang {
 pub(crate) struct App {
     pub preview: bool,
     logo: egui::TextureHandle,
+    mascot: egui::TextureHandle,
     lang: Lang,
     chinese: bool,
     options: Options,
@@ -204,17 +205,20 @@ impl App {
             ctx.set_theme(Theme::Light);
         }
         let icon = image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba.clone()).unwrap();
-        let size = (30. * ctx.pixels_per_point()).round().max(30.) as u32;
-        let small =
-            image::imageops::resize(&icon, size, size, image::imageops::FilterType::Lanczos3);
-        let logo = ctx.load_texture(
-            "logo",
-            egui::ColorImage::from_rgba_unmultiplied([size as usize, size as usize], &small),
-            egui::TextureOptions::LINEAR,
-        );
+        let texture = |name: &str, points: f32| {
+            let size = (points * ctx.pixels_per_point()).round().max(points) as u32;
+            let small =
+                image::imageops::resize(&icon, size, size, image::imageops::FilterType::Lanczos3);
+            ctx.load_texture(
+                name,
+                egui::ColorImage::from_rgba_unmultiplied([size as usize, size as usize], &small),
+                egui::TextureOptions::LINEAR,
+            )
+        };
         Self {
             preview,
-            logo,
+            logo: texture("logo", 30.),
+            mascot: texture("mascot", 116.),
             lang: Lang::initial(chinese, preview),
             chinese,
             options: Options::load(preview),
@@ -238,7 +242,7 @@ impl App {
     fn header(&mut self, ui: &mut Ui, page: Rect, c: Palette) {
         let dark = ui.visuals().dark_mode;
         let panel = area(page, 16., 16., 318., 478.);
-        crate::setup_art::paint(ui, panel, c.base);
+        crate::setup_art::paint(ui, panel, c.base, &self.mascot);
         let drag = ui.interact(
             area(page, 0., 0., 560., 65.),
             ui.id().with("title"),

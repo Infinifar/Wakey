@@ -230,6 +230,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      - run: node scripts/launcher-icon.mjs --check
+        working-directory: .
       - run: python3 ../../scripts/check-locales.py
       - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 

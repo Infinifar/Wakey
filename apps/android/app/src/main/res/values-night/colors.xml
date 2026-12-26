@@ -1,4 +1,6 @@
 <resources>
+    <color name="icon_backdrop_dynamic">@android:color/system_accent1_900</color>
+    <color name="icon_rim">@android:color/system_accent1_600</color>
     <color name="icon_surface">@android:color/system_accent1_800</color>
     <color name="icon_ink">@android:color/system_accent1_100</color>
 </resources>

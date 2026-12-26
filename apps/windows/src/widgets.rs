@@ -502,7 +502,7 @@ pub fn action(ui: &mut Ui, rect: Rect, id: &str, title: &str, selected: bool) ->
 
 // Same polar equation and layer ratio as Android. A triangle fan handles the
 // concave troughs correctly on the CPU renderer, with a one-pixel AA fringe.
-pub(crate) fn flower(ui: &Ui, center: Pos2, width: f32, turn: f32, fill: Color) {
+fn flower(ui: &Ui, center: Pos2, width: f32, turn: f32, fill: Color) {
     const STEPS: u32 = 240;
     let mut mesh = egui::Mesh::default();
     mesh.colored_vertex(center, fill);

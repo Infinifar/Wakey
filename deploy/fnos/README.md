@@ -27,7 +27,7 @@
 - 首次启动自动生成桥接令牌。在「快捷操作 → 桥接令牌」中显示或复制。未添加设备时，入口在右上角。重新生成后旧令牌立即失效，需要更新所有手机。
 - Android 客户端的「添加设备 → 桥接」使用你自行提供的 HTTPS 地址、设备 ID 和桥接令牌。Wakey 不修改 NAS 的网络接入设置。独立的手机 API 只监听 `127.0.0.1:8787`，勿将明文端口暴露到公网。
 - 管理页面通过[管理员桌面入口](https://developer.fnnas.com/docs/core-concepts/app-entry/)访问，路径为 `/app/wakey`。应用通过专用 Unix 套接字接收飞牛转交的请求并检查管理员身份。手机端口不提供管理接口。
-- 从 0.4.x 升级到 0.5.0 时保留 `$TRIM_PKGETC/devices.json` 和 `$TRIM_PKGETC/bridge.token`。请使用升级方式，避免卸载时清空配置。启动失败时查看 `$TRIM_PKGVAR/bridge.log`，检查端口占用、配置格式和套接字权限。
+- 从 0.4.x 或 0.5.x 升级到 0.6.0 时保留 `$TRIM_PKGETC/devices.json` 和 `$TRIM_PKGETC/bridge.token`。请使用升级方式，避免卸载时清空配置。启动失败时查看 `$TRIM_PKGVAR/bridge.log`，检查端口占用、配置格式和套接字权限。
 
 ## 从源码构建
 

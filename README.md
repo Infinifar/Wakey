@@ -17,7 +17,7 @@
 
 Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手机可以直接向电脑发送唤醒包。出门后，手机通过 HTTPS 连接家中常开的飞牛 NAS、Docker 服务、OpenWrt 路由器或电脑，由它在本地网络发包。
 
-- **Android 12–17** 支持[局域网发现](docs/deployment.md#discovery)、多桥接分组、[双向 TLS](docs/mtls.md)、设置备份和 13 种语言。蓝色眨眼图标将电源键融入笑脸，可在[设置中切换为系统配色](docs/android.md#图标配色)。
+- **Android 12–17** 支持[局域网发现](docs/deployment.md#discovery)、多桥接分组、[双向 TLS](docs/mtls.md)、设置备份和 13 种语言。双层蓝色花边图标保留眨眼表情和电源键笑脸，可在[设置中切换为系统配色](docs/android.md#图标配色)。
 - **远程控制** 由目标电脑上的 `wakey-agent` 执行。按设备授权，操作前确认目标。首次配置可用模拟模式验证。[配对指南](docs/control.md)
 - **跨平台桥接** 支持 Linux、Windows 和 Docker 的 AMD64 与 ARM64 构建，以及 Intel Mac、Apple Silicon 和 [OpenWrt](deploy/openwrt/README.md)。Docker 内置 [MCP 服务](docs/mcp.md)，可供 AI 助手列出和唤醒已配置的设备。
 
@@ -29,7 +29,7 @@ Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手�
 
 ### Windows · 本机控制与唤醒桥接
 
-> 下方桌面截图对应 main 分支。v0.5.0 正式版仍为原构建。新安装向导与启动设置请从 [CI](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 下载。
+[安装版 x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64-Setup.exe) · [安装版 ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64-Setup.exe) · [便携版与校验值](https://github.com/Infinifar/Wakey/releases/latest)
 
 「本机控制」内置 Wakey Agent，供配对手机锁屏、睡眠、重启或关闭这台电脑。选择允许的操作后先测试配对。「唤醒桥接」可唤醒局域网内的其他电脑。点击右上角的设置图标，分别选择登录时打开 Wakey、启动本机控制和启动唤醒桥接。
 
@@ -83,7 +83,7 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。右上角的
 
 **飞牛 fnOS**　[原生应用](deploy/fnos/README.md)支持 x86-64 和 ARM64，需 fnOS 1.1.3100 或更高版本。安装时无需填写设备或令牌。管理员打开桌面上的 Wakey，选择最近与 NAS 通信的电脑，自动填入 MAC 和广播地址，也可以手动添加。保存后可直接唤醒。
 
-**Windows 图形版**　在 [CI 构建](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的 Artifacts 中选择 `Wakey-Windows-x64-Setup.exe` 或 `Wakey-Windows-arm64-Setup.exe` 安装。不带 `-Setup` 的文件是便携版。两种版本均使用 CPU 绘制，无需 DirectX 12，配置与密钥保存在 EXE 旁。[安装、登录自启与迁移](docs/deployment.md#desktop)
+**Windows 图形版**　在 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 选择 `Wakey-Windows-x64-Setup.exe` 或 `Wakey-Windows-arm64-Setup.exe` 安装。不带 `-Setup` 的文件是便携版。两种版本均使用 CPU 绘制，无需 DirectX 12，配置与密钥保存在 EXE 旁。[安装、登录自启与迁移](docs/deployment.md#desktop)
 
 **macOS 图形版**　在 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 选择 `Wakey-macOS-arm64.zip`（Apple Silicon）或 `Wakey-macOS-x64.zip`（Intel）。支持 macOS 13 及以上，使用临时签名，尚未公证。[安装与自启设置](docs/deployment.md#macos)
 
