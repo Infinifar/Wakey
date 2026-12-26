@@ -26,38 +26,20 @@ Get-VerifiedFile "$lang/ChineseTraditional.isl" 'ChineseTraditional.isl' 'ab22b0
 $proc = Start-Process -FilePath "$work\inno.exe" -ArgumentList "/CURRENTUSER /VERYSILENT /NORESTART /SUPPRESSMSGBOXES /NOICONS /DIR=""$work\compiler""" -Wait -PassThru
 if ($proc.ExitCode) { throw "Inno Setup bootstrap failed ($($proc.ExitCode))" }
 
-# Scalable wizard artwork. Keep the native controls, keyboard navigation and DPI handling.
-Add-Type -AssemblyName System.Drawing
-function New-WizardPanel($Name, $Base, $Ripple, $Accent, $Ink) {
-    $canvas = [Drawing.Bitmap]::new(656,1256)
-    $g = [Drawing.Graphics]::FromImage($canvas)
-    $g.SmoothingMode = 'AntiAlias'
-    $g.InterpolationMode = 'HighQualityBicubic'
-    $g.TextRenderingHint = 'AntiAliasGridFit'
-    $g.ScaleTransform(4,4)
-    $g.Clear([Drawing.ColorTranslator]::FromHtml($Base))
-    $pen = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml($Ripple),1.25)
-    $dot = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($Accent))
-    $text = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($Ink))
-    $font = [Drawing.Font]::new("Segoe UI",21,[Drawing.FontStyle]::Bold,[Drawing.GraphicsUnit]::Pixel)
-    $logo = [Drawing.Image]::FromFile("$root/docs/images/launcher.png")
-    try {
-        foreach ($r in 49,67,106,127,150,174) {
-            $g.DrawEllipse($pen,(82-$r),(120-$r),(2*$r),(2*$r))
-        }
-        $g.FillEllipse($dot,115,36,8,8)
-        $g.FillEllipse($dot,19,93,5,5)
-        $g.FillEllipse($dot,131,158,7,7)
-        $g.FillEllipse($dot,15,253,6,6)
-        $g.DrawImage($logo,46,84,72,72)
-        $size = $g.MeasureString('Wakey',$font)
-        $g.DrawString('Wakey',$font,$text,[single](82-$size.Width/2),[single]188)
-        $canvas.Save("$work\$Name.png",[Drawing.Imaging.ImageFormat]::Png)
-    } finally {
-        foreach ($obj in $logo,$font,$text,$dot,$pen,$g,$canvas) { $obj.Dispose() }
-    }
+# The Rust window is the only interactive wizard. Inno still owns the per-user
+# installation, upgrades, silent command line, shortcuts and uninstaller.
+$target = if ($Arch -eq 'arm64') { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
+$manifest = "$root/apps/windows/Cargo.toml"
+$targets = "$root/target"
+$previous = $env:WAKEY_INNO_PATH
+try {
+    & "$work\compiler\ISCC.exe" "/DArch=$Arch" "/DOutput=$Output" "/DIcon=$Icon" "/DVersion=$version" "/DMedia=$work" "$root/deploy/desktop/Wakey.iss"
+    if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+    $env:WAKEY_INNO_PATH = (Resolve-Path "$work\engine.exe").Path
+    cargo +1.91.1 build --release --locked --manifest-path $manifest --target-dir $targets --target $target --features installer --bin wakey-setup
+    if ($LASTEXITCODE -ne 0) { throw 'Setup UI compilation failed' }
+    Copy-Item -LiteralPath "$targets/$target/release/wakey-setup.exe" -Destination "$Output/Wakey-Windows-$Arch-Setup.exe"
+} finally {
+    $env:WAKEY_INNO_PATH = $previous
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
-New-WizardPanel day '#E8EEFF' '#CBDAFF' '#3964D8' '#142D67'
-New-WizardPanel night '#131C33' '#24355D' '#8DB1FF' '#DBE6FF'
-& "$work\compiler\ISCC.exe" "/DArch=$Arch" "/DOutput=$Output" "/DIcon=$Icon" "/DVersion=$version" "/DMedia=$work" "$root/deploy/desktop/Wakey.iss"
-if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }

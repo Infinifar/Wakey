@@ -104,7 +104,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           cargo +1.91.1 fmt --all --check
-          cargo +1.91.1 test --release --locked --target ${{ matrix.target }}
+          cargo +1.91.1 test --release --locked --features installer --target ${{ matrix.target }}
           cargo +1.91.1 build --release --locked --target ${{ matrix.target }}
           Copy-Item "../../target/${{ matrix.target }}/release/wakey-desktop.exe" ../../dist/Wakey.exe
       - name: Launch the packaged window and capture a test frame
@@ -122,6 +122,8 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 8
         env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
           WAKEY_RUNNER: ${{ runner.environment }}
         run: |
           $icon = Get-ChildItem 'target/${{ matrix.target }}/release/build/wakey-desktop-*/out/wakey.ico' | Select-Object -First 1
@@ -134,7 +136,8 @@ jobs:
           path: |
             wakey-window.png
             wakey-bridge.png
-            wakey-setup.png
+            wakey-setup-light.png
+            wakey-setup-dark.png
           if-no-files-found: error
       - name: Upload the Windows installer
         if: runner.os == 'Windows'
@@ -247,14 +250,13 @@ jobs:
           from pathlib import Path
           from struct import unpack_from
           for arch, cpu in [('x64', 0x8664), ('arm64', 0xaa64)]:
-              setup = Path(f'Wakey-Windows-{arch}-Setup.exe').read_bytes()
-              assert setup[:2] == b'MZ' and len(setup) > 1000000
-              data = Path(f'Wakey-Windows-{arch}.exe').read_bytes()
-              pe = unpack_from('<I', data, 60)[0]
-              assert data[:2] == b'MZ' and data[pe:pe+4] == b'PE\0\0'
-              assert unpack_from('<H', data, pe + 4)[0] == cpu
-              assert unpack_from('<H', data, pe + 24 + 68)[0] == 2  # Windows GUI
-              assert b'd3d12.dll' not in data.lower()
+              for suffix in ['', '-Setup']:
+                  data = Path(f'Wakey-Windows-{arch}{suffix}.exe').read_bytes()
+                  pe = unpack_from('<I', data, 60)[0]
+                  assert data[:2] == b'MZ' and data[pe:pe+4] == b'PE\0\0'
+                  assert unpack_from('<H', data, pe + 4)[0] == cpu
+                  assert unpack_from('<H', data, pe + 24 + 68)[0] == 2  # Windows GUI
+                  assert b'd3d12.dll' not in data.lower()
           PY
 
   desktop-release:

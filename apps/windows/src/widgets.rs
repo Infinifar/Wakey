@@ -83,6 +83,10 @@ impl Palette {
 }
 
 pub fn configure(ctx: &egui::Context) -> bool {
+    configure_style(ctx, false)
+}
+
+pub fn configure_style(ctx: &egui::Context, headings: bool) -> bool {
     for theme in [egui::Theme::Light, egui::Theme::Dark] {
         let mut style = egui::Style {
             visuals: if theme == egui::Theme::Dark {
@@ -131,6 +135,7 @@ pub fn configure(ctx: &egui::Context) -> bool {
         std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()),
     )
     .join("Fonts");
+    let mut chinese = false;
     for name in ["msyh.ttc", "msyh.ttf", "msjh.ttc", "simsun.ttc"] {
         if let Ok(data) = std::fs::read(dir.join(name)) {
             fonts
@@ -139,11 +144,41 @@ pub fn configure(ctx: &egui::Context) -> bool {
             for family in fonts.families.values_mut() {
                 family.push("chinese".into());
             }
-            ctx.set_fonts(fonts);
-            return true;
+            chinese = true;
+            break;
         }
     }
-    false
+    if headings {
+        let family = egui::FontFamily::Proportional;
+        if let Ok(data) = std::fs::read(dir.join("segoeui.ttf")) {
+            fonts
+                .font_data
+                .insert("Segoe".into(), egui::FontData::from_owned(data).into());
+            fonts
+                .families
+                .get_mut(&family)
+                .unwrap()
+                .insert(0, "Segoe".into());
+        }
+        let mut faces = vec![];
+        for name in ["seguisb.ttf", "msyhbd.ttc", "msjhbd.ttc"] {
+            if let Ok(data) = std::fs::read(dir.join(name)) {
+                fonts
+                    .font_data
+                    .insert(name.into(), egui::FontData::from_owned(data).into());
+                faces.push(name.into());
+                if name != "seguisb.ttf" {
+                    break;
+                }
+            }
+        }
+        faces.extend(fonts.families[&family].iter().cloned());
+        fonts
+            .families
+            .insert(egui::FontFamily::Name("heading".into()), faces);
+    }
+    ctx.set_fonts(fonts);
+    chinese
 }
 
 pub fn text(value: impl Into<String>, size: f32, color: Color) -> RichText {
@@ -230,6 +265,15 @@ pub fn icon(p: &Painter, center: Pos2, id: &str, size: f32, color: Color) {
                 ring(x, y, 2.4);
                 path(&[(x, y + 2.4), (x, 21.)]);
             }
+        }
+        "close" => {
+            path(&[(5., 5.), (19., 19.)]);
+            path(&[(5., 19.), (19., 5.)]);
+        }
+        "minimize" => path(&[(4., 12.), (20., 12.)]),
+        "next" => {
+            path(&[(13., 5.), (20., 12.), (13., 19.)]);
+            path(&[(4., 12.), (20., 12.)]);
         }
         "back" => {
             path(&[(11., 4.), (3., 12.), (11., 20.)]);

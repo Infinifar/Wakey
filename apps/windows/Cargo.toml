@@ -8,6 +8,15 @@ edition = "2024"
 rust-version = "1.91"
 license = "MIT"
 publish = false
+default-run = "wakey-desktop"
+
+[features]
+installer = []
+
+[[bin]]
+name = "wakey-setup"
+path = "src/setup.rs"
+required-features = ["installer"]
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -32,5 +41,6 @@ winresource = "0.1"
 image = { version = "0.25", default-features = false, features = ["png", "ico"] }
 
 [target.'cfg(windows)'.dependencies]
+getrandom = "0.4"
 winreg = "0.56"
 rfd = { version = "0.15", default-features = false }

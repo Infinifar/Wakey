@@ -7,32 +7,34 @@ mod tests;
 mod widgets;
 mod window;
 
-use std::{env, path::PathBuf};
+use app::App;
 
-fn main() {
-    let preview = env::args_os().nth(1).is_some_and(|arg| arg == "--ui-smoke");
-    let run = std::panic::catch_unwind(|| window::launch(preview));
-    let error = match run {
-        Ok(Ok(())) => return,
-        Ok(Err(error)) => error.to_string(),
-        Err(_) => "Wakey could not open the desktop window.".to_owned(),
-    };
-    eprintln!("{error}");
-    #[cfg(windows)]
-    if !preview {
-        rfd::MessageDialog::new()
-            .set_title("Wakey")
-            .set_level(rfd::MessageLevel::Error)
-            .set_description(error)
-            .show();
+impl App {
+    fn viewport() -> egui::ViewportBuilder {
+        egui::ViewportBuilder::default()
+            .with_title("Wakey")
+            .with_inner_size([984., 628.])
+            .with_min_inner_size([796., 520.])
     }
-    std::process::exit(1);
+
+    fn can_close(&self) -> bool {
+        true
+    }
+
+    fn capture(&mut self, _: &egui::Context, frame: u64) -> &'static str {
+        self.bridge_preview = true;
+        if frame == 4 {
+            "wakey-window.png"
+        } else {
+            "wakey-bridge.png"
+        }
+    }
 }
 
-fn directory() -> PathBuf {
-    env::current_exe()
-        .expect("Cannot locate Wakey.exe")
-        .parent()
-        .unwrap()
-        .to_path_buf()
+fn main() {
+    window::run(
+        std::env::args_os()
+            .nth(1)
+            .is_some_and(|arg| arg == "--ui-smoke"),
+    );
 }
