@@ -1,11 +1,11 @@
 # Wakey · 飞牛 fnOS
 
-在常开的 NAS 上运行原生 Rust 桥接。安装时无需输入设备、网络参数或令牌。管理员可在飞牛桌面打开 Wakey，管理多台电脑并直接发送唤醒包。应用使用[飞牛统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/)，需要 **fnOS 1.1.3100 或更高版本**。无需 Docker、root 权限或额外共享目录。
+在 **fnOS 1.1.3100 及以上** 的 NAS 上原生运行 Wakey，无需 Docker。安装后由管理员从飞牛桌面选择电脑，核对自动填入的 MAC 和广播地址即可唤醒。管理界面使用[飞牛统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/)。
 
-<p>
-  <img src="../../docs/images/fnos-light.png" width="440" alt="飞牛 Wakey 浅色主题，选择电脑及查看网络信息">
-  <img src="../../docs/images/fnos-dark.png" width="440" alt="飞牛 Wakey 深色主题，唤醒与局域网设备列表">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/fnos-dark.png">
+  <img src="../../docs/images/fnos-light.png" width="720" alt="飞牛桌面的 Wakey 设备列表、网络信息和唤醒按钮">
+</picture>
 
 ## 安装和添加设备
 

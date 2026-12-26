@@ -72,6 +72,7 @@ Windows 提供安装版和便携版，macOS 提供原生应用，Linux 提供 Qt
 
 先保存对应服务的配置，再开启服务的启动选项。启动设置写在配置目录的 `startup.json`。修改本机控制配置、更换密钥或关闭本机控制自启后，原有的自动执行授权失效。需要立即停用远程控制时，请停止当前 Agent 并关闭自启。只想唤醒电脑时，无需启用被控电脑的 Agent。
 
+<a id="windows"></a>
 ### Windows 10/11 x64 与 Windows 11 ARM64
 
 | 设备 | 安装向导 | 免安装 |
@@ -99,7 +100,10 @@ Windows 提供安装版和便携版，macOS 提供原生应用，Linux 提供 Qt
 3. 右上角的太阳或月亮按钮可在本次运行中切换深浅主题。文件夹按钮可打开 EXE 所在的配置目录。
 4. 可以同时运行两项服务。运行时先停止对应服务再修改配置。最小化保持运行，退出程序停止两项服务。未单独授权自启时，每次重新打开都需确认真实操作。
 
-<img src="images/windows-settings.png" width="720" alt="Windows 设置二级页面，登录项、本机控制和桥接启动选项">
+<p>
+  <img src="images/windows-bridge.png" width="49%" alt="Windows 唤醒桥接中的目标网卡、广播地址与控制地址">
+  <img src="images/windows-settings.png" width="49%" alt="Windows 登录自启与服务启动选项">
+</p>
 
 **迁移旧版**　先关闭旧进程。把新版 EXE 放入原配置目录，可继续使用 `agent.json`、`control.key`、`devices.json` 和 `bridge.token`。首次保存时只生成缺少的密钥。不要在共享文件夹或同步盘里保存这些文件。不要把程序所在目录整体发给别人。
 
@@ -140,7 +144,10 @@ notepad.exe devices.json
 - **登录时启动**　点击右上角的设置图标，勾选「登录 Mac 时打开 Wakey」。若系统需要确认，请打开「系统设置 → 通用 → 登录项」允许 Wakey。保存配置后，可以分别选择启动时开启桥接和本机控制。登录项是否生效以系统设置为准。
 - **配置与升级**　文件保存在 `~/Library/Application Support/Wakey/`，右上角文件夹按钮可直接打开。替换应用保留配置。从命令行版迁移时，先退出旧进程，再把已有的 `agent.json`、`control.key`、`devices.json` 和 `bridge.token` 移到这个私有目录。不要分享密钥文件。
 
-<img src="images/macos-settings.png" width="720" alt="Wakey 登录自启、服务启动选项和配对指南">
+<p>
+  <img src="images/macos-computer.png" width="49%" alt="macOS 本机控制权限与模拟模式">
+  <img src="images/macos-settings.png" width="49%" alt="macOS 登录项与服务启动选项">
+</p>
 
 #### 从源码打包
 

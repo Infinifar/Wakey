@@ -1,15 +1,15 @@
 # OpenWrt 与 LuCI
 
-一个 `wakey` 包包含原生 Rust 程序、procd 启动脚本、UCI 配置、LuCI 表单和 rpcd 权限。无 LuCI 时可以直接使用 UCI。默认禁用服务，不添加防火墙规则，不在 WAN 监听。以下打包流程以 OpenWrt 24.10.4 x86/64 SDK 为例。
+让 OpenWrt 路由器为同网段的电脑发送唤醒包。安装一个 `wakey` IPK 即可通过 LuCI 或 UCI 配置桥接，服务由 procd 管理。默认禁用，不修改防火墙，也不监听 WAN。
 
 ## LuCI 主题
 
-安装后打开「服务 → Wakey」。插件沿用 LuCI 的设备表格、编辑弹窗、保存应用和重置流程。使用 [Argon](https://github.com/jerrykuku/luci-theme-argon) 时，页面跟随主题的明暗模式、强调色、卡片间距和阴影。切换到 Bootstrap 后使用该主题的原生控件。样式仅作用于 Wakey 表单，无需修改或额外安装主题。
+在「服务 → Wakey」添加设备并保存应用。页面跟随 [Argon](https://github.com/jerrykuku/luci-theme-argon) 的明暗模式和强调色，也支持 Bootstrap 原生控件。
 
-<p>
-  <img src="../../docs/images/luci-argon-light.png" width="440" alt="LuCI Argon 亮色主题中的 Wakey 桥接配置和设备表格">
-  <img src="../../docs/images/luci-argon-dark.png" width="440" alt="LuCI Argon 暗色主题中的 Wakey 桥接配置和设备表格">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/luci-argon-dark.png">
+  <img src="../../docs/images/luci-argon-light.png" width="820" alt="Argon 主题下的 LuCI 桥接设置和设备列表">
+</picture>
 
 截图使用 OpenWrt 24.10.4 的 LuCI 静态资源、Argon 3.2.3 样式和模拟 UCI 配置。实际菜单取决于路由器上安装的应用。
 
