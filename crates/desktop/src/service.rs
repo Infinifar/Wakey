@@ -17,16 +17,9 @@ impl Role {
         Self::Bridge(config, ([127, 0, 0, 1], 8787).into())
     }
 
-    /// Only resume a complete, existing configuration. Never fill in missing
-    /// files, generate credentials or resume a previous live authorization.
+    /// Resuming without explicit startup preferences is always a dry run.
     pub fn resume_agent(dir: &std::path::Path) -> Result<Self> {
-        let json = std::fs::read_to_string(dir.join("agent.json"))?;
-        let key = crate::config::secret(dir, crate::config::KEY)?;
-        Ok(Self::Agent(
-            wakey_agent::settings(&json)?,
-            wakey_control::parse_key(&key)?,
-            true,
-        ))
+        crate::startup::Startup::default().agent_role(dir)
     }
 
     pub fn resume_bridge(dir: &std::path::Path) -> Result<Self> {

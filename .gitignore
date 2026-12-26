@@ -30,6 +30,8 @@ __pycache__/
 /deploy/desktop/bridge.token
 
 /apps/windows/target/
+/startup.json
+/apps/windows/startup.json
 /apps/windows/agent.json
 /apps/windows/devices.json
 /apps/windows/bridge.token

@@ -767,6 +767,7 @@ name = "wakey-desktop-core"
 version = "0.5.0"
 dependencies = [
  "anyhow",
+ "blake2",
  "getrandom",
  "if-addrs",
  "serde",

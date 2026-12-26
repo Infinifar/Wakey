@@ -11,7 +11,7 @@ use std::{
 pub const KEY: &str = "control.key";
 pub const TOKEN: &str = "bridge.token";
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Computer {
     pub id: String,
@@ -75,7 +75,7 @@ impl Device {
     }
 }
 
-fn read<T: serde::de::DeserializeOwned>(
+pub(crate) fn read<T: serde::de::DeserializeOwned>(
     dir: &Path,
     name: &str,
     default: impl FnOnce() -> T,
@@ -110,7 +110,7 @@ fn new_file(path: &Path) -> std::io::Result<fs::File> {
     options.write(true).create_new(true).open(path)
 }
 
-fn save(dir: &Path, name: &str, contents: &str) -> Result<()> {
+pub(crate) fn save(dir: &Path, name: &str, contents: &str) -> Result<()> {
     // Never truncate the last known configuration on a short write.
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
     let mut file = new_file(&tmp)?;

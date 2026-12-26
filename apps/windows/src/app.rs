@@ -9,6 +9,7 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
+use wakey_desktop_core::startup::Startup;
 
 pub struct App {
     dir: PathBuf,
@@ -28,6 +29,9 @@ pub struct App {
     last_wake: Option<Instant>,
     pub preview: bool,
     pub bridge_preview: bool,
+    pub settings_preview: bool,
+    login: bool,
+    startup: Startup,
 }
 
 #[derive(Clone, Copy)]
@@ -39,6 +43,7 @@ enum Feedback {
 
 #[derive(Clone, Copy)]
 enum Confirm {
+    AutoLive,
     Enable,
     Remove,
 }
@@ -78,7 +83,10 @@ impl App {
             computer.as_ref().err().map(|e| format!("{e:#}")),
             devices.as_ref().err().map(|e| format!("{e:#}")),
         ];
-        Self {
+        let mut app = Self {
+            login: false,
+            startup: Startup::default(),
+            settings_preview: false,
             dir,
             logo,
             has_chinese,
@@ -96,6 +104,42 @@ impl App {
             confirm: None,
             last_wake: None,
             preview,
+        };
+        if !preview {
+            app.restore();
+        }
+        app
+    }
+
+    fn restore(&mut self) {
+        let mut errors = Vec::new();
+        match crate::login::enabled() {
+            Ok(value) => self.login = value,
+            Err(e) => errors.push(format!("Windows: {e:#}")),
+        }
+        match Startup::load(&self.dir) {
+            Ok(prefs) => self.startup = prefs,
+            Err(e) => errors.push(format!("startup.json: {e:#}")),
+        }
+        if self.startup.agent {
+            let start = self.startup.agent_role(&self.dir).and_then(|role| {
+                let simulate = matches!(role, Role::Agent(_, _, true));
+                self.agent = Some(Service::start(role)?);
+                self.simulate = simulate;
+                Ok(())
+            });
+            if let Err(e) = start {
+                errors.push(format!("Agent: {e:#}"));
+            }
+        }
+        if self.startup.bridge {
+            match Role::resume_bridge(&self.dir).and_then(Service::start) {
+                Ok(bridge) => self.bridge = Some(bridge),
+                Err(e) => errors.push(format!("Bridge: {e:#}")),
+            }
+        }
+        if !errors.is_empty() {
+            self.message = Some((errors.join(" · "), Feedback::Error));
         }
     }
 
@@ -113,6 +157,7 @@ impl App {
         match self.page {
             Page::Computer => {
                 let (cfg, key) = config::save_computer(&self.dir, &self.computer)?;
+                self.startup = Startup::load(&self.dir)?;
                 if start {
                     self.agent = Some(Service::start(Role::Agent(cfg, key, self.simulate))?);
                 }
@@ -154,7 +199,7 @@ impl App {
         let tabs = [
             (Page::Computer, "computer", l.get("本机控制", "This PC")),
             (Page::Bridge, "network", l.get("唤醒桥接", "Wake bridge")),
-            (Page::Guide, "guide", l.get("连接指南", "Guide")),
+            (Page::Guide, "settings", l.get("设置与指南", "Settings")),
         ];
         let tw = ((w - 314.) / 3.).clamp(122., 148.);
         let group = Rect::from_center_size(bar.center(), vec2(3. * tw + 8., 48.));
@@ -489,7 +534,7 @@ impl App {
         label(
             ui,
             r.min + vec2(3., 208. * scale),
-            l.get("允许的远程操作", "Allowed actions"),
+            l.get("允许手机对本机执行", "Allow on this PC"),
             18.,
             c.ink,
         );
@@ -692,24 +737,64 @@ impl App {
         }
     }
 
-    fn guide(&self, ui: &mut Ui) {
+    fn guide(&mut self, ui: &mut Ui) {
         let l = self.lang;
         let c = Palette::of(ui);
-        ui.label(text(l.get("连接指南", "Connection guide"), 25., c.ink).strong());
-        for (n,title,body) in [
-            ("01", l.get("只需唤醒这台电脑","Wake this PC"),
-             l.get("在主板和有线网卡上开启网络唤醒。手机与电脑在同一局域网时，直接向目标 MAC 发包即可，不用启动服务。","Enable Wake-on-LAN in the firmware and network adapter. On the same LAN the phone can send a packet directly, without a service.")),
-            ("02",l.get("让手机控制本机","Control this PC"),
-             l.get("填写本机地址，先启动模拟模式。将设备 ID 和控制地址填到常开桥接中，再将控制密钥交给手机。防火墙只允许桥接主机访问 TCP 8788。","Start in test mode. Enter this device ID and endpoint on your bridge. Copy the control key to the phone. Restrict TCP 8788 to your bridge.")),
-            ("03",l.get("从外网唤醒其他设备","Wake devices remotely"),
-             l.get("在常开电脑启动桥接。手机填写你提供的 HTTPS 地址、设备 ID 和桥接令牌。已有 NAS 桥接时可以跳过。","Run the bridge on an always-on PC. Enter your HTTPS address, device ID and bridge token on the phone. Skip if using a NAS bridge."))
-        ] {
-            c.card().show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(text(format!("{n}    {title}"),18.,c.primary).strong());
-                ui.label(text(body,15.,c.muted));
+        let width = (ui.available_width() - 18.) / 2.;
+        ui.spacing_mut().item_spacing.x = 18.;
+        ui.columns(2, |columns| {
+            c.card().show(&mut columns[0], |ui| {
+                ui.set_width(width - 48.);
+                ui.set_min_height(330.);
+                ui.label(text(l.get("启动设置", "Startup"), 21., c.ink).strong());
+                ui.add_space(6.);
+                let agent = self.startup.agent;
+                let bridge = self.startup.bridge;
+                let live = self.startup.live();
+                for (index, title, state, ready) in [
+                    (0, l.get("登录 Windows 时打开 Wakey", "Open Wakey at sign-in"), self.login, true),
+                    (1, l.get("启动本机控制", "Start Wakey Agent"), agent, agent || self.preview || self.dir.join(KEY).is_file()),
+                    (2, l.get("自启时允许真实操作", "Allow real actions on startup"), live, agent),
+                    (3, l.get("启动唤醒桥接", "Start wake bridge"), bridge, bridge || self.preview || self.dir.join(TOKEN).is_file()),
+                ] {
+                    let (r, _) = ui.allocate_exact_size(vec2(width - 48., 48.), egui::Sense::hover());
+                    let mut row = ui.new_child(UiBuilder::new().max_rect(r).id_salt(index));
+                    if !ready { row.disable(); }
+                    let ink = if !ready { c.muted } else if index == 2 && live { c.red } else { c.ink };
+                    line(&mut row, area(r,0.,0.,r.width()-60.,48.),title,15.,ink);
+                    let mut next = state;
+                    toggle(&mut row,area(r,r.width()-55.,8.,55.,32.),title,&mut next);
+                    if state == next || self.preview { continue; }
+                    let result = match index {
+                        0 => crate::login::set(next).map(|()| self.login = next),
+                        1 => self.startup.update(&self.dir, next, bridge, false, None),
+                        2 if next => { self.confirm = Some(Confirm::AutoLive); continue; }
+                        2 => self.startup.update(&self.dir, agent, bridge, false, None),
+                        _ => self.startup.update(&self.dir, agent, next, live, None),
+                    };
+                    self.report(result, l.get("启动设置已保存", "Startup settings saved"));
+                }
+                ui.separator();
+                ui.label(text(l.get("先保存对应配置。服务开关在下次打开 Wakey 时生效。默认只模拟操作，修改配置或密钥后需要重新授权。",
+                    "Save each service first. Changes apply next launch. Agent simulates by default. Changing its settings or key requires new approval."),14.,c.muted));
             });
-        }
+            c.card().show(&mut columns[1],|ui| {
+                ui.set_width(width - 48.);
+                ui.set_min_height(330.);
+                for (title,body) in [
+                    (l.get("本机控制 · Wakey Agent","This PC · Wakey Agent"),
+                     l.get("允许配对手机锁屏、睡眠、重启或关闭本机。先勾选权限并以模拟模式启动。将本机地址和设备 ID 填到桥接端，把控制密钥复制到手机。","Let a paired phone lock, suspend, restart or shut down this PC. Test pairing in simulation. Add this PC’s address and ID to the bridge and copy the control key to your phone.")),
+                    (l.get("唤醒桥接","Wake bridge"),
+                     l.get("在常开电脑上运行。手机填写你的 HTTPS 地址、设备 ID 和桥接令牌。已有 NAS 桥接时可跳过。","Run on an always-on PC. Use your HTTPS URL, device ID and bridge token on Android. Skip if using a NAS bridge.")),
+                    (l.get("只需唤醒这台电脑","Wake this PC"),
+                     l.get("开启主板和网卡的网络唤醒功能。同一局域网内，手机可直接向目标 MAC 发包。","Enable Wake-on-LAN in the firmware and network adapter. On the same LAN the phone can wake this PC directly.")),
+                ] {
+                    ui.label(text(title,17.,c.primary).strong());
+                    ui.label(text(body,14.,c.muted));
+                    ui.add_space(6.);
+                }
+            });
+        });
     }
 
     fn dashboard(&mut self, ui: &mut Ui, r: Rect) {
@@ -775,6 +860,11 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(365.);
                 let (title, body) = match action {
+                    Confirm::AutoLive => (
+                        l.get("允许每次启动后远程控制？", "Allow remote actions on every launch?"),
+                        format!("{}  ·  {}\n{}",self.computer.id,self.computer.allow.join(", "),
+                            l.get("知道控制密钥的配对设备将能在登录后执行以上操作，关机可能导致数据丢失。", "Paired devices with the key can perform these actions after sign-in. Shutdown may discard unsaved work.")),
+                    ),
                     Confirm::Enable => (
                         l.get("允许真实电源操作？", "Enable real power actions?"),
                         format!(
@@ -811,6 +901,10 @@ impl App {
                     {
                         self.confirm = None;
                         match action {
+                            Confirm::AutoLive => {
+                                let result = self.startup.update(&self.dir, true, self.startup.bridge, true, Some(&self.computer));
+                                self.report(result, l.get("下次启动时允许真实操作", "Real actions enabled for next launch"));
+                            }
                             Confirm::Enable => self.start(),
                             Confirm::Remove => {
                                 self.devices.remove(self.selected);
@@ -830,7 +924,9 @@ impl App {
     }
 
     pub fn render(&mut self, ctx: &Context) {
-        if self.bridge_preview {
+        if self.settings_preview {
+            self.page = Page::Guide;
+        } else if self.bridge_preview {
             self.page = Page::Bridge;
         }
         for (name, slot) in [("Agent", &mut self.agent), ("Bridge", &mut self.bridge)] {
@@ -840,7 +936,13 @@ impl App {
                 if let Err(err) = service.poll() {
                     self.message = Some((format!("{name}  {err:#}"), Feedback::Error));
                     *slot = None;
-                } else if was_starting && service.endpoint.is_some() {
+                    if name == "Agent" {
+                        self.simulate = true;
+                    }
+                } else if was_starting
+                    && service.endpoint.is_some()
+                    && !matches!(self.message, Some((_, Feedback::Error)))
+                {
                     self.message = Some((
                         format!("{name}  {}", self.lang.get("已启动", "started")),
                         Feedback::Success,

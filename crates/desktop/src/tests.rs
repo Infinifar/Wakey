@@ -91,3 +91,47 @@ fn portable_dual_service_round_trip() {
     }
     fs::remove_dir(dir).unwrap();
 }
+
+#[test]
+fn startup_consent_is_explicit_and_bound_to_this_computer() {
+    use crate::startup::Startup;
+    let dir = std::env::temp_dir().join(format!("wakey-startup-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut prefs = Startup::load(&dir).unwrap();
+    assert!(!prefs.live() && !prefs.agent && !prefs.bridge);
+    assert!(prefs.update(&dir, true, false, false, None).is_err());
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+    let mut pc = Computer {
+        id: "desk".to_owned(),
+        listen: "127.0.0.1:8788".to_owned(),
+        allow: vec!["lock".to_owned()],
+    };
+    config::save_computer(&dir, &pc).unwrap();
+    prefs.update(&dir, true, false, false, None).unwrap();
+    assert!(prefs.update(&dir, true, false, true, None).is_err());
+    assert!(matches!(
+        prefs.agent_role(&dir).unwrap(),
+        Role::Agent(_, _, true)
+    ));
+    prefs.update(&dir, true, false, true, Some(&pc)).unwrap();
+    let mut prefs = Startup::load(&dir).unwrap();
+    assert!(matches!(
+        prefs.agent_role(&dir).unwrap(),
+        Role::Agent(_, _, false)
+    ));
+    pc.allow.push("shutdown".to_owned());
+    assert!(prefs.update(&dir, true, false, true, Some(&pc)).is_err());
+    config::save_computer(&dir, &pc).unwrap();
+    assert!(matches!(
+        prefs.agent_role(&dir).unwrap(),
+        Role::Agent(_, _, true)
+    ));
+    assert!(!Startup::load(&dir).unwrap().live());
+    prefs.update(&dir, true, false, true, Some(&pc)).unwrap();
+    fs::write(dir.join(KEY), "ab".repeat(32)).unwrap();
+    assert!(!Startup::load(&dir).unwrap().live());
+    prefs.update(&dir, true, false, true, Some(&pc)).unwrap();
+    prefs.update(&dir, false, false, true, None).unwrap();
+    assert!(!Startup::load(&dir).unwrap().live());
+    fs::remove_dir_all(dir).unwrap();
+}

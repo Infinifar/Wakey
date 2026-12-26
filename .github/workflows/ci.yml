@@ -18,8 +18,8 @@ jobs:
         include:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: linux-amd64 }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: linux-arm64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-amd64, exe: Wakey-Windows-x64.exe }
-          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-arm64, exe: Wakey-Windows-arm64.exe }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-amd64, arch: x64, exe: Wakey-Windows-x64.exe }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, name: windows-arm64, arch: arm64, exe: Wakey-Windows-arm64.exe }
           - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64, arch: arm64 }
           - { os: macos-15-intel, target: x86_64-apple-darwin, name: macos-x64, arch: x64 }
     runs-on: ${{ matrix.os }}
@@ -126,6 +126,22 @@ jobs:
             wakey-window.png
             wakey-bridge.png
           if-no-files-found: error
+      - name: Build and verify the per-user Windows installer
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        env:
+          WAKEY_RUNNER: ${{ runner.environment }}
+        run: |
+          $icon = Get-ChildItem 'target/${{ matrix.target }}/release/build/wakey-desktop-*/out/wakey.ico' | Select-Object -First 1
+          ./scripts/package-windows.ps1 -Arch '${{ matrix.arch }}' -Icon $icon.FullName
+          ./scripts/test-windows-setup.ps1 -Arch '${{ matrix.arch }}'
+      - name: Upload the Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Wakey-Windows-${{ matrix.arch }}-Setup.exe
+          archive: false
+          if-no-files-found: error
       - name: Upload a directly downloadable Windows executable
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -227,6 +243,8 @@ jobs:
           from pathlib import Path
           from struct import unpack_from
           for arch, cpu in [('x64', 0x8664), ('arm64', 0xaa64)]:
+              setup = Path(f'Wakey-Windows-{arch}-Setup.exe').read_bytes()
+              assert setup[:2] == b'MZ' and len(setup) > 1000000
               data = Path(f'Wakey-Windows-{arch}.exe').read_bytes()
               pe = unpack_from('<I', data, 60)[0]
               assert data[:2] == b'MZ' and data[pe:pe+4] == b'PE\0\0'
@@ -254,11 +272,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          for exe in Wakey-Windows-x64.exe Wakey-Windows-arm64.exe; do
+          for exe in Wakey-Windows-{x64,arm64}{,-Setup}.exe; do
             test "$(head -c 2 "$exe")" = MZ
           done
           for zip in Wakey-macOS-arm64.zip Wakey-macOS-x64.zip; do
             unzip -tq "$zip"
           done
-          gh release upload "$RELEASE_TAG" Wakey-Windows-x64.exe Wakey-Windows-arm64.exe \
+          gh release upload "$RELEASE_TAG" Wakey-Windows-{x64,arm64}{,-Setup}.exe \
             Wakey-macOS-arm64.zip Wakey-macOS-x64.zip --repo "$GITHUB_REPOSITORY"

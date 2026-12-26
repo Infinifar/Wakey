@@ -32,4 +32,5 @@ winresource = "0.1"
 image = { version = "0.25", default-features = false, features = ["png", "ico"] }
 
 [target.'cfg(windows)'.dependencies]
+winreg = "0.56"
 rfd = { version = "0.15", default-features = false }

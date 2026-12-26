@@ -15,8 +15,9 @@ fn dashboard_layouts() {
         let mut app = crate::app::App::new(&ctx, std::env::temp_dir(), &icon, true);
         let mut renderer = EguiSoftwareRender::new(ColorFieldOrder::Bgra);
         let mut pixels = vec![[0u8; 4]; width * height];
-        for (page, bridge) in [("computer", false), ("bridge", true)] {
+        for (page, bridge) in [("computer", false), ("bridge", true), ("settings", false)] {
             app.bridge_preview = bridge;
+            app.settings_preview = page == "settings";
             let mut controls = Vec::new();
             for pass in 0..3 {
                 let input = RawInput {
@@ -24,7 +25,17 @@ fn dashboard_layouts() {
                         egui::Pos2::ZERO,
                         vec2(width as f32, height as f32),
                     )),
-                    time: Some((pass + if bridge { 3 } else { 0 }) as f64 * 0.25),
+                    time: Some(
+                        (pass
+                            + if bridge {
+                                3
+                            } else if page == "settings" {
+                                6
+                            } else {
+                                0
+                            }) as f64
+                            * 0.25,
+                    ),
                     ..Default::default()
                 };
                 let output = ctx.run(input, |ctx| app.render(ctx));
@@ -45,15 +56,24 @@ fn dashboard_layouts() {
                     );
                 }
             }
-            assert!(
-                controls.iter().any(|s| s == "LEGION16"),
-                "{page} {name} missing device"
-            );
-            assert!(
-                controls
-                    .iter()
-                    .any(|s| s == "Network details" || s == "网络信息")
-            );
+            if page == "settings" {
+                assert!(controls.iter().any(|s| s.contains("Wakey Agent")));
+                assert!(
+                    controls
+                        .iter()
+                        .any(|s| s.contains("Windows") || s.contains("sign-in"))
+                );
+            } else {
+                assert!(
+                    controls.iter().any(|s| s == "LEGION16"),
+                    "{page} {name} missing device"
+                );
+                assert!(
+                    controls
+                        .iter()
+                        .any(|s| s == "Network details" || s == "网络信息")
+                );
+            }
             if let Some(dir) = &out {
                 let data: Vec<u8> = pixels
                     .iter()

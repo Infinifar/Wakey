@@ -225,6 +225,13 @@ pub fn icon(p: &Painter, center: Pos2, id: &str, size: f32, color: Color) {
             }
             p.circle_filled(at(12., 20.), 1.6 * k, color);
         }
+        "settings" => {
+            for (x, y) in [(5., 8.), (12., 16.), (19., 10.)] {
+                path(&[(x, 3.), (x, y - 2.4)]);
+                ring(x, y, 2.4);
+                path(&[(x, y + 2.4), (x, 21.)]);
+            }
+        }
         "guide" => {
             ring(12., 12., 9.5);
             path(&[(12., 10.), (12., 17.)]);
