@@ -16,7 +16,6 @@ impl Language {
 pub enum Page {
     Computer,
     Bridge,
-    Guide,
 }
 
 #[derive(Clone, Copy)]
@@ -232,10 +231,9 @@ pub fn icon(p: &Painter, center: Pos2, id: &str, size: f32, color: Color) {
                 path(&[(x, y + 2.4), (x, 21.)]);
             }
         }
-        "guide" => {
-            ring(12., 12., 9.5);
-            path(&[(12., 10.), (12., 17.)]);
-            p.circle_filled(at(12., 7.), 1.3 * k, color);
+        "back" => {
+            path(&[(11., 4.), (3., 12.), (11., 20.)]);
+            path(&[(3., 12.), (21., 12.)]);
         }
         "add" => {
             path(&[(4., 12.), (20., 12.)]);

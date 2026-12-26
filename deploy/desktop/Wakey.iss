@@ -54,8 +54,8 @@ en.FinishedHeadingLabel=Wakey is ready
 zh.FinishedHeadingLabel=Wakey 已安装
 tw.FinishedHeadingLabel=Wakey 已安裝
 en.FinishedLabel=Open Settings in Wakey to choose what starts at sign-in. Test pairing in simulation before allowing real actions.
-zh.FinishedLabel=打开「设置与指南」选择登录时启动的服务。建议先用模拟模式测试手机配对，再授权真实操作。
-tw.FinishedLabel=開啟「設定與指南」選擇登入時啟動的服務。建議先使用模擬模式測試手機配對，再授權實際操作。
+zh.FinishedLabel=点击右上角的「设置」，选择登录时启动的服务。建议先用模拟模式测试手机配对，再授权真实操作。
+tw.FinishedLabel=按右上角的「設定」，選擇登入時啟動的服務。建議先使用模擬模式測試手機配對，再授權實際操作。
 
 [CustomMessages]
 en.Login=Open Wakey when I sign in to Windows

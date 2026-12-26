@@ -29,7 +29,7 @@ pub struct App {
     last_wake: Option<Instant>,
     pub preview: bool,
     pub bridge_preview: bool,
-    pub settings_preview: bool,
+    pub settings: bool,
     login: bool,
     startup: Startup,
 }
@@ -86,7 +86,7 @@ impl App {
         let mut app = Self {
             login: false,
             startup: Startup::default(),
-            settings_preview: false,
+            settings: false,
             dir,
             logo,
             has_chinese,
@@ -168,7 +168,6 @@ impl App {
                     self.bridge = Some(Service::start(Role::local_bridge(cfg))?);
                 }
             }
-            Page::Guide => {}
         }
         Ok(())
     }
@@ -178,7 +177,7 @@ impl App {
         self.report(result, self.lang.get("正在启动…", "Starting…"));
     }
 
-    fn header(&mut self, ui: &mut Ui, bar: Rect) {
+    fn home_header(&mut self, ui: &mut Ui, bar: Rect) {
         let c = Palette::of(ui);
         let l = self.lang;
         let w = bar.width();
@@ -199,10 +198,9 @@ impl App {
         let tabs = [
             (Page::Computer, "computer", l.get("本机控制", "This PC")),
             (Page::Bridge, "network", l.get("唤醒桥接", "Wake bridge")),
-            (Page::Guide, "settings", l.get("设置与指南", "Settings")),
         ];
-        let tw = ((w - 314.) / 3.).clamp(122., 148.);
-        let group = Rect::from_center_size(bar.center(), vec2(3. * tw + 8., 48.));
+        let tw = ((w - 400.) / 2.).clamp(122., 148.);
+        let group = Rect::from_center_size(bar.center(), vec2(2. * tw + 8., 48.));
         p.rect_filled(group, 24., c.surface);
         for (idx, (page, glyph, title)) in tabs.into_iter().enumerate() {
             let r = area(group, 4. + tw * idx as f32, 4., tw, 40.);
@@ -230,6 +228,43 @@ impl App {
         if tool(
             ui,
             area(bar, w - 40., 4., 40., 40.),
+            "settings",
+            l.get("设置", "Settings"),
+        ) {
+            self.settings = true;
+            self.message = None;
+        }
+    }
+
+    fn header(&mut self, ui: &mut Ui, bar: Rect) {
+        let l = self.lang;
+        let c = Palette::of(ui);
+        let w = bar.width();
+        if self.settings {
+            label(
+                ui,
+                bar.left_center() + vec2(55., 0.),
+                l.get("设置", "Settings"),
+                23.,
+                c.ink,
+            );
+            if tool(
+                ui,
+                area(bar, 0., 4., 40., 40.),
+                "back",
+                l.get("返回", "Back"),
+            ) || (self.confirm.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)))
+            {
+                self.settings = false;
+                self.message = None;
+            }
+        } else {
+            self.home_header(ui, bar);
+        }
+        let end = if self.settings { w } else { w - 48. };
+        if tool(
+            ui,
+            area(bar, end - 40., 4., 40., 40.),
             "folder",
             l.get("打开配置目录", "Open config folder"),
         ) {
@@ -248,7 +283,7 @@ impl App {
         let dark = ui.visuals().dark_mode;
         if tool(
             ui,
-            area(bar, w - 88., 4., 40., 40.),
+            area(bar, end - 88., 4., 40., 40.),
             if dark { "sun" } else { "sleep" },
             if dark {
                 l.get("浅色模式", "Light theme")
@@ -265,7 +300,7 @@ impl App {
         if self.has_chinese
             && pill(
                 ui,
-                area(bar, w - 144., 4., 48., 40.),
+                area(bar, end - 144., 4., 48., 40.),
                 l.get("EN", "中文"),
                 c.surface,
                 c.ink,
@@ -924,9 +959,7 @@ impl App {
     }
 
     pub fn render(&mut self, ctx: &Context) {
-        if self.settings_preview {
-            self.page = Page::Guide;
-        } else if self.bridge_preview {
+        if self.bridge_preview {
             self.page = Page::Bridge;
         }
         for (name, slot) in [("Agent", &mut self.agent), ("Bridge", &mut self.bridge)] {
@@ -974,10 +1007,10 @@ impl App {
                 );
                 let mut body_ui = ui.new_child(UiBuilder::new().id_salt("content").max_rect(body));
                 egui::ScrollArea::vertical()
-                    .id_salt(self.page as u8)
+                    .id_salt((self.page as u8, self.settings))
                     .auto_shrink([false, false])
                     .show(&mut body_ui, |ui| {
-                        if self.page == Page::Guide {
+                        if self.settings {
                             self.guide(ui);
                         } else {
                             let (r, _) = ui.allocate_exact_size(
@@ -1082,9 +1115,22 @@ mod interactions {
     }
 
     #[test]
+    fn settings_is_a_child_of_the_selected_page() {
+        let (ctx, mut app) = dashboard();
+        assert!(!app.settings);
+        click(&ctx, &mut app, pos2(566., 42.));
+        app.devices[0].id = "unsaved".into();
+        click(&ctx, &mut app, pos2(940., 42.));
+        assert!(app.settings);
+        click(&ctx, &mut app, pos2(44., 42.));
+        assert!(!app.settings && app.page == Page::Bridge);
+        assert_eq!(app.devices[0].id, "unsaved");
+    }
+
+    #[test]
     fn bridge_adds_and_confirms_removal_without_starting() {
         let (ctx, mut app) = dashboard();
-        click(&ctx, &mut app, pos2(492., 42.));
+        click(&ctx, &mut app, pos2(566., 42.));
         assert!(app.page == Page::Bridge);
         click(&ctx, &mut app, pos2(918., 177.));
         assert_eq!((app.selected, app.devices.len()), (1, 2));

@@ -8,6 +8,15 @@ enum Appearance: Int { case system, light, dark }
 @MainActor
 final class Model: ObservableObject {
     @Published var page: Page = .computer
+    private var returnPage: Page = .computer
+
+    func showSettings() {
+        if page != .settings { returnPage = page }
+        page = .settings
+        refreshLogin()
+    }
+
+    func back() { page = returnPage }
     @Published var appearance: Appearance = .system {
         didSet { preferences?.set(appearance.rawValue, forKey: "appearance") }
     }

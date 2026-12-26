@@ -90,11 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             action.isEnabled = !model.busy && !model.coolingDown
         }
         menu.addItem(.separator())
-        _ = add(model.t("设置与指南", "Settings"), #selector(settings))
+        _ = add(model.t("设置", "Settings"), #selector(settings))
         _ = add(model.t("退出 Wakey", "Quit Wakey"), #selector(quit))
     }
 
-    @objc private func settings() { model.page = .settings; show() }
+    @objc private func settings() { model.showSettings(); show() }
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func tick() { model.poll() }
     @objc private func wake(_ sender: NSMenuItem) {
@@ -135,7 +135,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             precondition(item.button?.image != nil)
             window.close()
             show()
-            precondition(window.isVisible)
+            precondition(window.isVisible && model.page == .computer)
+            model.page = .bridge
+            model.showSettings()
+            precondition(model.page == .settings)
+            model.back()
+            precondition(model.page == .bridge)
             for (page, theme, file) in [(Page.computer, Appearance.dark, "computer"),
                                          (.bridge, .light, "bridge"), (.settings, .dark, "settings")] {
                 model.page = page

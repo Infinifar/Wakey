@@ -81,15 +81,21 @@ private struct Home: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 46, height: 46)
-            Text("Wakey").font(.system(size: 25, weight: .medium, design: .rounded))
-            Spacer()
-            HStack(spacing: 0) {
-                tab(.computer, "desktopcomputer", t("本机控制", "This Mac"))
-                tab(.bridge, "network", t("唤醒桥接", "Wake bridge"))
-                tab(.settings, "slider.horizontal.3", t("设置与指南", "Settings"))
-            }.padding(4).background(c.card, in: Capsule())
-            Spacer()
+            if m.page == .settings {
+                iconButton("arrow.left", t("返回", "Back")) { m.back() }
+                    .keyboardShortcut(.cancelAction)
+                Text(t("设置", "Settings")).font(.system(size: 23, weight: .medium))
+                Spacer()
+            } else {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 46, height: 46)
+                Text("Wakey").font(.system(size: 25, weight: .medium, design: .rounded))
+                Spacer()
+                HStack(spacing: 0) {
+                    tab(.computer, "desktopcomputer", t("本机控制", "This Mac"))
+                    tab(.bridge, "network", t("唤醒桥接", "Wake bridge"))
+                }.padding(4).background(c.card, in: Capsule())
+                Spacer()
+            }
             Button(m.chinese ? "EN" : "中") { m.chinese.toggle() }
                 .frame(width: 42, height: 40).background(c.card, in: Capsule())
                 .help(t("切换到英语", "Switch to Chinese"))
@@ -103,6 +109,10 @@ private struct Home: View {
             }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(t("外观", "Appearance"))
             iconButton("folder", t("打开配置目录", "Show configuration folder")) {
                 NSWorkspace.shared.open(m.directory)
+            }
+            if m.page != .settings {
+                iconButton("slider.horizontal.3", t("设置", "Settings")) { m.showSettings() }
+                    .keyboardShortcut(",", modifiers: .command)
             }
         }
     }

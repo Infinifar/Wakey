@@ -64,8 +64,10 @@ def exercise(directory):
         assert not backend.devices and backend.online
         assert find("firstDevice").property("visible") and not find("wake").property("visible")
         assert not find("lock").property("enabled")
+        assert not find("login").property("visible") and find("settings").property("visible")
         find("settings").click()
         QTest.qWait(100)
+        assert find("login").property("visible") and not find("settings").property("visible")
         desktop = backend.desktop
         assert not desktop.state["login"] and not desktop.state["live"]
         assert not find("autoAgent").property("enabled")
@@ -102,7 +104,8 @@ def exercise(directory):
         QTest.qWait(80)
         assert find("confirmAgent").property("visible") and not desktop.state["running"]
         find("confirmAgent").close()
-        find("settings").click()
+        find("back").click()
+        assert not find("login").property("visible") and find("firstDevice").property("visible")
         QTest.qWait(100)
         QTest.keyClick(window, Qt.Key_N, Qt.ControlModifier)
         QTest.qWait(100)
@@ -149,6 +152,10 @@ def exercise(directory):
         QTest.qWait(100)
         find("switchDevice").click()
         QTest.qWait(120)
+        assert window.property("chosenId") == "office"
+        find("settings").click()
+        assert not wake.property("visible") and find("localEndpoint").property("text") == "127.0.0.1:8788"
+        find("back").click()
         assert window.property("chosenId") == "office"
         assert not find("lock").property("enabled")
         assert wake.property("enabled")

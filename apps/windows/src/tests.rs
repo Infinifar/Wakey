@@ -17,7 +17,7 @@ fn dashboard_layouts() {
         let mut pixels = vec![[0u8; 4]; width * height];
         for (page, bridge) in [("computer", false), ("bridge", true), ("settings", false)] {
             app.bridge_preview = bridge;
-            app.settings_preview = page == "settings";
+            app.settings = page == "settings";
             let mut controls = Vec::new();
             for pass in 0..3 {
                 let input = RawInput {
@@ -64,6 +64,7 @@ fn dashboard_layouts() {
                         .any(|s| s.contains("Windows") || s.contains("sign-in"))
                 );
             } else {
+                assert!(!controls.iter().any(|s| s == "Startup" || s == "启动设置"));
                 assert!(
                     controls.iter().any(|s| s == "LEGION16"),
                     "{page} {name} missing device"
