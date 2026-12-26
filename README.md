@@ -29,7 +29,9 @@ Wakey 是一款开源 Wake-on-LAN 工具，灵感来自 Wolow。在家时，手�
 
 ### Windows · 本机控制与唤醒桥接
 
-在「本机控制」中选择允许手机执行的操作，默认开启模拟模式。在「唤醒桥接」中选择设备，点击花形按钮发送唤醒包。右上角可切换深浅主题。
+> 下方桌面截图对应 main 分支。v0.5.0 正式版仍为原构建。新安装向导与启动设置请从 [CI](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 下载。
+
+「本机控制」内置 Wakey Agent，供配对手机锁屏、睡眠、重启或关闭这台电脑。选择允许的操作后先测试配对。「唤醒桥接」可唤醒局域网内的其他电脑。点击右上角的设置图标，分别选择登录时打开 Wakey、启动本机控制和启动唤醒桥接。
 
 <p>
   <img src="docs/images/windows-computer.png" width="440" alt="Windows 本机控制，深色主题下的操作权限和模拟模式">
@@ -51,7 +53,7 @@ SwiftUI 原生应用内置 Rust 本机控制和唤醒桥接，支持同时运行
 
 AMD64 和 ARM64 均可选择便携 AppImage、DEB、Arch 安装包或原有的 `tar.gz`。AppImage 与 DEB 自带 Python 和 Qt，Arch 包使用系统的 PySide6。AUR 构建文件放在 `wakey-desktop-bin-*.src.tar.gz` 中。
 
-Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。AppImage 退出时停止自己启动的桥接。DEB、Arch 和用户级安装由 systemd 管理桥接，关闭窗口后仍可运行。无桌面的服务器可直接使用 Rust 服务。
+Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。右上角的设置页提供本机控制和登录自启。AppImage 退出时停止自己启动的桥接。DEB、Arch 和用户级安装由 systemd 管理桥接，关闭窗口后仍可运行。无桌面的服务器可直接使用 Rust 服务。
 
 <p>
   <img src="docs/images/omarchy-night.png" width="440" alt="Omarchy Tokyo Night 深色主题">
@@ -81,7 +83,7 @@ Qt 6 / QML 面板读取当前 Omarchy 配色并跟随主题切换。AppImage 退
 
 **飞牛 fnOS**　[原生应用](deploy/fnos/README.md)支持 x86-64 和 ARM64，需 fnOS 1.1.3100 或更高版本。安装时无需填写设备或令牌。管理员打开桌面上的 Wakey，选择最近与 NAS 通信的电脑，自动填入 MAC 和广播地址，也可以手动添加。保存后可直接唤醒。
 
-**Windows 图形版**　在 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 选择 `Wakey-Windows-x64.exe` 或 `Wakey-Windows-arm64.exe`，下载后直接双击。界面使用 CPU 绘制，无需 DirectX 12。在「本机控制」和「唤醒桥接」中分别启停服务，也可以同时运行。配置和密钥保存在 EXE 旁。[使用与迁移指南](docs/deployment.md#desktop)
+**Windows 图形版**　在 [CI 构建](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 的 Artifacts 中选择 `Wakey-Windows-x64-Setup.exe` 或 `Wakey-Windows-arm64-Setup.exe` 安装。不带 `-Setup` 的文件是便携版。两种版本均使用 CPU 绘制，无需 DirectX 12，配置与密钥保存在 EXE 旁。[安装、登录自启与迁移](docs/deployment.md#desktop)
 
 **macOS 图形版**　在 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 选择 `Wakey-macOS-arm64.zip`（Apple Silicon）或 `Wakey-macOS-x64.zip`（Intel）。支持 macOS 13 及以上，使用临时签名，尚未公证。[安装与自启设置](docs/deployment.md#macos)
 
@@ -123,7 +125,7 @@ python3 scripts/check-locales.py
 | 路径 | 职责 |
 | --- | --- |
 | [apps/android](apps/android) | Kotlin、Jetpack Compose、Material 3 Expressive，设备编辑、保存和唤醒 |
-| [apps/windows](apps/windows) | Windows 单文件图形界面、便携配置和服务管理 |
+| [apps/windows](apps/windows) | Windows 图形界面、登录项与服务管理 |
 | [apps/macos](apps/macos) | SwiftUI、菜单栏、登录项和 Rust 静态库接口 |
 | [crates/desktop](crates/desktop) | Windows 和 macOS 共用的配置、凭据、服务启停与状态 |
 | [apps/linux](apps/linux) | Qt 6 QML 面板、Omarchy 主题、用户级安装器 |
@@ -135,7 +137,7 @@ python3 scripts/check-locales.py
 | [deploy/openwrt](deploy/openwrt) | OpenWrt SDK 包、UCI、procd、LuCI 和权限配置 |
 | [deploy/fnos](deploy/fnos) | 飞牛 fnOS 桌面界面、设备选择和应用生命周期 |
 | [deploy/linux](deploy/linux) | AppImage、DEB 和 AUR 构建文件与桌面启动器 |
-| [deploy/desktop](deploy/desktop) | 电脑端常驻服务示例，复用同一 Rust 可执行文件 |
+| [deploy/desktop](deploy/desktop) | Windows 安装向导和电脑端服务示例 |
 | [scripts](scripts) | HTTP、MCP 回环测试和语言资源校验 |
 
 进一步阅读 [架构与路线图](docs/architecture.md) · [API 和部署](docs/deployment.md) · [OpenWrt 打包](deploy/openwrt/README.md)

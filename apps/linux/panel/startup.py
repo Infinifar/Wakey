@@ -88,6 +88,7 @@ class Desktop(QObject):
         self.program = Path(os.getenv("APPIMAGE", "")) if portable else self.bin / "wakey-panel"
         self.proc = QProcess(self)
         self.proc.setWorkingDirectory(str(directory))
+        self.proc.setInputChannelMode(QProcess.InputChannelMode.ManagedInputChannel)
         self.proc.setProgram(str(self.bin / "wakey-agent"))
         self.proc.stateChanged.connect(lambda _: self.changed.emit())
         self.proc.errorOccurred.connect(lambda _: None if self.stopping else self.error())
@@ -241,7 +242,7 @@ class Desktop(QObject):
             self.recheck()
             self.real = real and (not resume or "approval" in self.prefs)
             mode = ("--resume" if resume else "--enable") if self.real else "--dry-run"
-            self.proc.setArguments([mode])
+            self.proc.setArguments([mode, "--panel"])
             self.proc.start()
         except (ValueError, OSError):
             self.error()

@@ -185,7 +185,12 @@ def exercise(directory):
             else:
                 raise AssertionError("Dry-run agent failed to start")
             assert desktop.state["running"] and not desktop.real
-            assert desktop.proc.arguments() == ["--dry-run"]
+            assert desktop.proc.arguments() == ["--dry-run", "--panel"]
+            # Losing the GUI pipe must also stop a listener after an abnormal exit.
+            desktop.proc.closeWriteChannel()
+            assert desktop.proc.waitForFinished(2500) and desktop.proc.exitCode() == 0
+            desktop.restore()
+            assert desktop.proc.waitForStarted(2000)
             desktop.stop()
             assert not desktop.state["running"]
             desktop.toggle("live", True)

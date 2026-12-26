@@ -38,6 +38,14 @@ sudo pacman -U "./wakey-desktop-bin-0.5.0-1-$(uname -m).pkg.tar.zst"
 
 升级保留 `~/.config/wakey/`。从旧版用户级安装迁移时，先退出旧面板并运行 `systemctl --user stop wakey.service`。请备份旧的 `~/.config/systemd/user/wakey.service`、`~/.local/bin/wakey-*` 和旧菜单项，将它们移出搜索路径后执行 `systemctl --user daemon-reload`，避免覆盖系统安装。卸载前可先执行 `systemctl --user disable --now wakey.service`，然后使用 `sudo apt remove wakey` 或 `sudo pacman -R wakey-desktop-bin`。用户的设备和令牌仍保留。
 
+## 让手机控制这台电脑
+
+新版面板点击右上角的设置图标。在 **Wakey Agent** 卡片中确认本机设备 ID 与内网 IPv4 地址，端口默认为 TCP 8788。选择允许的操作，点击「保存」后复制控制密钥到手机。默认只勾选锁屏，先在模拟模式下点击「启动」，按[配对指南](control.md)完成测试。关闭面板会停止它启动的 Agent。面板异常退出后，Agent 也会在管理管道关闭时停止。独立运行的命令行进程不受影响。
+
+「登录时打开 Wakey」在用户的 XDG 自动启动目录注册本面板。默认路径是 `~/.config/autostart/io.github.infinifar.Wakey.desktop`，需桌面会话支持 XDG Autostart。AppImage 记录的是原始文件路径，移动前先关闭此开关。卸载前请关闭登录自启。服务启动项在下次打开应用时生效，与手动启用的 systemd 桥接自启相互独立。退出面板不会关闭由 systemd 管理的桥接。
+
+<img src="images/omarchy-settings.png" width="720" alt="Omarchy 设置页，左侧为本机操作权限，右侧为登录与服务启动选项">
+
 ## 从 AUR 构建文件安装
 
 包名是 `wakey-desktop-bin`。AUR 上另一个名为 `wakey` 的项目与本仓库无关。即使没有 AUR 账号，也能从 GitHub 下载 `wakey-desktop-bin-0.5.0-1.src.tar.gz`。安装 `base-devel` 后用普通用户执行以下命令，先检查 PKGBUILD，再运行 makepkg。

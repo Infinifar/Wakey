@@ -68,7 +68,8 @@ STATUS = {
 
 
 def labels(tag):
-    back = dict(zip(TEXT, ("Back", "返回", "返回", "戻る", "뒤로", "Zurück", "Retour",
-                            "Atrás", "Indietro", "Voltar", "Назад", "رجوع", "वापस"), strict=True))
+    back = {"en": "Back", "zh": "返回", "b+zh+Hant": "返回", "ja": "戻る", "ko": "뒤로",
+            "de": "Zurück", "fr": "Retour", "es": "Atrás", "it": "Indietro", "pt": "Voltar",
+            "ru": "Назад", "ar": "رجوع", "hi": "वापस"}
     stopped, running = STATUS.get(tag, STATUS["en"])
     return dict(zip(FIELDS, TEXT.get(tag, TEXT["en"]), strict=True), stopped=stopped, running=running, back=back.get(tag, "Back"))
