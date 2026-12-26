@@ -1,5 +1,6 @@
 //! Windows setup is a separate binary. Only this binary links the packaged Inno installer.
 #![windows_subsystem = "windows"]
+mod setup_art;
 mod setup_page;
 #[allow(dead_code)]
 mod widgets;

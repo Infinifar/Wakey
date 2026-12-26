@@ -5,7 +5,7 @@ use crate::{
 };
 use egui::{
     Align2, Color32 as Color, Context, FontId, Frame, Pos2, Rect, Stroke, Theme, Ui,
-    ViewportCommand as Cmd, pos2, vec2,
+    ViewportCommand as Cmd, vec2,
 };
 use std::{path::PathBuf, sync::mpsc, time::Duration};
 
@@ -53,7 +53,6 @@ impl Lang {
 
 pub(crate) struct App {
     pub preview: bool,
-    scene: egui::TextureHandle,
     logo: egui::TextureHandle,
     lang: Lang,
     chinese: bool,
@@ -204,18 +203,6 @@ impl App {
         if preview {
             ctx.set_theme(Theme::Light);
         }
-        let pixels =
-            image::load_from_memory(include_bytes!("../../../deploy/desktop/setup-scenes.png"))
-                .expect("Invalid setup artwork")
-                .into_rgba8();
-        let scene = ctx.load_texture(
-            "day-night",
-            egui::ColorImage::from_rgba_unmultiplied(
-                [pixels.width() as usize, pixels.height() as usize],
-                &pixels,
-            ),
-            egui::TextureOptions::LINEAR,
-        );
         let icon = image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba.clone()).unwrap();
         let size = (30. * ctx.pixels_per_point()).round().max(30.) as u32;
         let small =
@@ -227,7 +214,6 @@ impl App {
         );
         Self {
             preview,
-            scene,
             logo,
             lang: Lang::initial(chinese, preview),
             chinese,
@@ -251,18 +237,14 @@ impl App {
 
     fn header(&mut self, ui: &mut Ui, page: Rect, c: Palette) {
         let dark = ui.visuals().dark_mode;
-        let x = if dark { 0.5 } else { 0. };
-        let scene = area(page, 16., 16., 318., 478.);
-        egui::Image::new(&self.scene)
-            .uv(Rect::from_min_max(pos2(x + 0.001, 0.), pos2(x + 0.499, 1.)))
-            .corner_radius(28)
-            .paint_at(ui, scene);
+        let panel = area(page, 16., 16., 318., 478.);
+        crate::setup_art::paint(ui, panel, c.base);
         let drag = ui.interact(
             area(page, 0., 0., 560., 65.),
             ui.id().with("title"),
             egui::Sense::drag(),
         );
-        let artwork = ui.interact(scene, ui.id().with("art"), egui::Sense::drag());
+        let artwork = ui.interact(panel, ui.id().with("art"), egui::Sense::drag());
         if drag.drag_started() || artwork.drag_started() {
             ui.ctx().send_viewport_cmd(Cmd::StartDrag);
         }
@@ -626,7 +608,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::{Event, PointerButton, RawInput};
+    use egui::{Event, PointerButton, RawInput, pos2};
     use egui_software_backend::{BufferMutRef, ColorFieldOrder, EguiSoftwareRender};
 
     #[test]
@@ -763,6 +745,16 @@ mod tests {
             let output = ctx.run(input, |ctx| app.render(ctx));
             assert_eq!(ctx.style().visuals.dark_mode, theme == Theme::Dark);
             assert_eq!(output.pixels_per_point, scale);
+            // The wordmark stays centered under the mascot when Windows scales the window.
+            assert!(
+                output
+                    .shapes
+                    .iter()
+                    .any(|shape| matches!(&shape.shape, egui::Shape::Text(t)
+                if t.galley.text() == "Wakey" &&
+                   (t.pos.x + t.galley.rect.width() / 2. - 175.).abs() < 1. &&
+                   t.pos.y > 300. && t.pos.y + t.galley.rect.height() < 360.))
+            );
             assert!(output.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(t)
                 if t.galley.text() == app.lang.get("开始安装","開始安裝","Install") &&
                    t.pos.x+t.galley.rect.width() < 766. && t.pos.y + t.galley.rect.height() < 490.)));
