@@ -79,9 +79,18 @@ Windows 提供安装版和便携版，macOS 提供原生应用，Linux 提供 Qt
 | Intel / AMD | `Wakey-Windows-x64-Setup.exe` | `Wakey-Windows-x64.exe` |
 | Windows 11 ARM | `Wakey-Windows-arm64-Setup.exe` | `Wakey-Windows-arm64.exe` |
 
-安装向导支持简体中文、繁体中文和英文，跟随 Windows 深浅色主题。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Wakey`，在开始菜单创建快捷方式，可选桌面图标和登录自启。卸载时移除本安装注册的登录项并保留用户配置和密钥。若将电脑转交他人，请同时清理个人数据。便携版放在个人可写的私有目录后双击即可，移动 EXE 前请先关闭登录自启。两个版本共用当前用户的 Wakey 登录项，请只在希望使用的副本上启用。
+双击安装包，在同一页选择安装位置、桌面快捷方式和登录自启。向导默认跟随 Windows 外观，点击右上角的太阳或月亮可以切换深浅色。点击语言按钮可切换简体中文、繁体中文和英文。未安装中文字体的系统会使用英文。
 
-<img src="images/windows-setup.png" width="520" alt="Windows 安装向导欢迎页，按需选择本机控制和唤醒桥接">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/windows-setup-dark.png">
+  <img src="images/windows-setup.png" width="720" alt="Wakey 单页安装向导，包含安装路径、桌面快捷方式和登录自启选项">
+</picture>
+
+[查看浅色向导](images/windows-setup.png) · [查看深色向导](images/windows-setup-dark.png)
+
+默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Wakey` 并创建开始菜单快捷方式。首次安装默认不创建桌面快捷方式，也不开启登录自启。启用「登录 Windows 时打开 Wakey」只会打开应用。本机控制和唤醒桥接的自动启动需在应用右上角的「设置」中单独配置。
+
+升级时向导会读取上次的安装目录，保留已有的登录项。卸载只移除本安装注册的登录项，保留配置和密钥。转交电脑前请自行清理这些文件。便携版需放在个人可写的私有目录。两个版本共用当前用户的登录项，移动便携版 EXE 前请先关闭登录自启。
 
 两种版本都使用 Windows GDI 和 CPU 绘制，无需 DirectX 12。当前安装包没有 Windows 代码签名，系统可能提示发布者未知。请核对下载来源与文件校验值。
 
@@ -98,7 +107,7 @@ Windows 提供安装版和便携版，macOS 提供原生应用，Linux 提供 Qt
 
 #### Windows 发布文件
 
-[CI](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 使用 `scripts/package-windows.ps1` 和 `deploy/desktop/Wakey.iss` 生成两种架构的安装包。测试包含中文路径、安装内容与便携版一致性、登录项注册、覆盖升级与卸载。GitHub 发布事件触发构建后，工作流会将四份 EXE 附加到对应版本，保留已有同名附件。使用默认 `GITHUB_TOKEN` 创建 Release 时需由发布流程直接上传。
+[CI](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 通过 [打包脚本](../scripts/package-windows.ps1) 把 [Inno Setup 安装引擎](../deploy/desktop/Wakey.iss) 嵌入 [Rust 向导](../apps/windows/src/setup.rs)。安装包可独立运行，支持 Inno Setup 的 `/SILENT` 和 `/VERYSILENT` 参数。两种架构都会测试深浅色渲染、中文路径、文件一致性、快捷方式、登录项、覆盖升级与卸载。GitHub 发布事件触发构建后，工作流会将四份 EXE 附加到对应版本，保留已有同名附件。使用默认 `GITHUB_TOKEN` 创建 Release 时需由发布流程直接上传。
 
 #### 旧版和命令行用法
 

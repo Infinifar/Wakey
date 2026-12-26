@@ -10,10 +10,11 @@ use std::{env, ffi::OsString, io, path::PathBuf, process};
 
 fn main() {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    if unattended(&args) {
+    let preview = args.iter().any(|s| s == "--ui-smoke");
+    if !preview && unattended(&args) {
         process::exit(invoke(&args).unwrap_or(1));
     }
-    window::run(args.first().is_some_and(|s| s == "--ui-smoke"));
+    window::run(preview);
 }
 
 fn unattended(args: &[OsString]) -> bool {
@@ -80,11 +81,37 @@ impl Options {
                 .to_string_lossy()
                 .into_owned()
         };
-        Self {
+        let mut options = Self {
             path,
             desktop: false,
             login: false,
             login_exists,
+        };
+        if !preview {
+            for arg in env::args_os().skip(1) {
+                if let Some(value) = arg.to_str() {
+                    options.prefill(value);
+                }
+            }
+        }
+        options
+    }
+
+    // Interactive command line defaults remain visible and editable before installing.
+    fn prefill(&mut self, arg: &str) {
+        let Some((key, value)) = arg.split_once('=') else {
+            return;
+        };
+        if key.eq_ignore_ascii_case("/dir") {
+            self.path = value.to_owned();
+        } else if key.eq_ignore_ascii_case("/tasks") {
+            self.desktop = value
+                .split(',')
+                .any(|task| task.eq_ignore_ascii_case("desktop"));
+            self.login = !self.login_exists
+                && value
+                    .split(',')
+                    .any(|task| task.eq_ignore_ascii_case("login"));
         }
     }
 
@@ -152,14 +179,13 @@ mod tests {
     #[test]
     fn options_keep_unicode_and_do_not_enroll_existing_login() {
         let mut options = Options::load(true);
-        options.path = r"D:\Apps\安装 Wakey".into();
+        options.prefill(r"/Dir=D:\Apps\安装 Wakey");
         let args = options.args("tw");
         assert!(unattended(&args));
         assert_eq!(args[4], "/LANG=tw");
         assert_eq!(args[5], r"/DIR=D:\Apps\安装 Wakey");
         assert_eq!(args[6], "/TASKS=!desktop,!login");
-        options.desktop = true;
-        options.login = true;
+        options.prefill("/TASKS=desktop,login");
         assert_eq!(options.args("en")[6], "/TASKS=desktop,login");
         options.login_exists = true;
         assert_eq!(options.args("zh")[6], "/TASKS=desktop,!login");

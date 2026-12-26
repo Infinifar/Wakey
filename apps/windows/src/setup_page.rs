@@ -125,10 +125,25 @@ fn primary(ui: &mut Ui, rect: Rect, text: &str, c: Palette) -> bool {
 
 fn option(ui: &mut Ui, rect: Rect, symbol: &str, text: &str, enabled: bool, on: &mut bool) {
     let c = Palette::of(ui);
-    let r = hit(ui, rect, text);
-    if enabled && r.clicked() {
-        *on = !*on;
+    let mut r = ui.interact(
+        rect,
+        ui.id().with(symbol),
+        if enabled {
+            egui::Sense::click()
+        } else {
+            egui::Sense::hover()
+        },
+    );
+    if enabled {
+        r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
+        if r.clicked() {
+            *on = !*on;
+            r.mark_changed();
+        }
     }
+    r.widget_info(|| {
+        egui::WidgetInfo::selected(egui::WidgetType::Checkbox, enabled, *on || !enabled, text)
+    });
     let t = ui.ctx().animate_bool_with_time(r.id, *on, 0.14);
     let p = ui.painter();
     if enabled && r.hovered() {
@@ -363,16 +378,9 @@ impl App {
             .rect_filled(r.rect, 13., if r.hovered() { c.ring } else { c.container });
         icon(ui.painter(), r.rect.center(), "folder", 21., c.primary);
         focus(ui, &r, 13.);
-        if r.on_hover_text(browse).clicked() && !self.preview {
-            #[cfg(windows)]
-            if let Some(dir) = rfd::FileDialog::new()
-                .set_title(browse)
-                .set_directory(&self.options.path)
-                .pick_folder()
-            {
-                self.options.path = dir.to_string_lossy().into_owned();
-                self.status = Status::Ready;
-            }
+        let browse_clicked = r.on_hover_text(browse).clicked();
+        if browse_clicked && !self.preview {
+            self.browse(browse);
         }
         let (hint, color) = match self.status {
             Status::InvalidPath => (
@@ -467,8 +475,25 @@ impl App {
         ) && !self.preview
         {
             self.install();
+            ui.ctx().request_repaint();
         }
     }
+
+    #[cfg(windows)]
+    fn browse(&mut self, title: &str) {
+        let selected = std::path::Path::new(&self.options.path);
+        let mut picker = rfd::FileDialog::new().set_title(title);
+        if let Some(existing) = selected.ancestors().find(|path| path.is_dir()) {
+            picker = picker.set_directory(existing);
+        }
+        if let Some(dir) = picker.pick_folder() {
+            self.options.path = dir.to_string_lossy().into_owned();
+            self.status = Status::Ready;
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn browse(&mut self, _: &str) {}
 
     fn install(&mut self) {
         self.options.path = self.options.path.trim().trim_matches('"').to_owned();
@@ -639,14 +664,14 @@ mod tests {
             step += 1;
             let output = ctx.run(input, |ctx| app.render(ctx));
             for shape in &output.shapes {
-                if let egui::Shape::Text(t) = &shape.shape {
-                    if t.galley.text() != app.options.path {
-                        assert!(
-                            t.pos.x + t.galley.rect.width() <= 799.,
-                            "overflow: {}",
-                            t.galley.text()
-                        );
-                    }
+                if let egui::Shape::Text(t) = &shape.shape
+                    && t.galley.text() != app.options.path
+                {
+                    assert!(
+                        t.pos.x + t.galley.rect.width() <= 799.,
+                        "overflow: {}",
+                        t.galley.text()
+                    );
                 }
             }
             if let Some(dir) = &out {
@@ -694,6 +719,12 @@ mod tests {
         assert!(app.options.desktop && app.options.login);
         frame(&mut app, Some(pos2(660., 462.)), None);
         assert!(matches!(app.status, Status::Ready));
+        app.preview = false;
+        let path = std::mem::take(&mut app.options.path);
+        frame(&mut app, Some(pos2(660., 462.)), None);
+        assert!(matches!(app.status, Status::InvalidPath));
+        app.options.path = path;
+        app.preview = true;
         let (tx, rx) = mpsc::channel();
         app.status = Status::Installing(rx);
         assert!(!app.can_close());
@@ -706,5 +737,35 @@ mod tests {
         tx.send(Ok(0)).unwrap();
         frame(&mut app, None, Some("done"));
         assert!(matches!(app.status, Status::Installed) && app.can_close());
+    }
+
+    #[test]
+    fn follows_system_appearance_at_fractional_scale() {
+        let ctx = Context::default();
+        let mut app = App::new(
+            &ctx,
+            PathBuf::new(),
+            &crate::window::launcher_icon().unwrap(),
+            true,
+        );
+        ctx.set_theme(egui::ThemePreference::System);
+        for (theme, scale) in [(Theme::Light, 1.25), (Theme::Dark, 1.5), (Theme::Light, 2.)] {
+            let mut input = RawInput {
+                system_theme: Some(theme),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800., 510.))),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .get_mut(&egui::ViewportId::ROOT)
+                .unwrap()
+                .native_pixels_per_point = Some(scale);
+            let output = ctx.run(input, |ctx| app.render(ctx));
+            assert_eq!(ctx.style().visuals.dark_mode, theme == Theme::Dark);
+            assert_eq!(output.pixels_per_point, scale);
+            assert!(output.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(t)
+                if t.galley.text() == app.lang.get("开始安装","開始安裝","Install") &&
+                   t.pos.x+t.galley.rect.width() < 766. && t.pos.y + t.galley.rect.height() < 490.)));
+        }
     }
 }
