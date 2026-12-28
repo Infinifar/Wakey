@@ -29,7 +29,7 @@ Have the computer access the NAS over Ethernet, then click **Discover** (发现)
 - On first launch, Wakey generates a bridge token. Open **Bridge token** (桥接令牌) under quick actions, or use the top-right button before adding a device. Rotating the token invalidates the old one on every phone.
 - On Android, choose **Add device → Bridge** and enter your HTTPS URL, device ID, and bridge token. You provide the HTTPS endpoint. The phone API listens only on `127.0.0.1:8787`. Keep that HTTP port off the public internet.
 - The [admin-only desktop entry](https://developer.fnnas.com/docs/core-concepts/app-entry/) uses `/app/wakey`. A separate Unix socket receives gateway requests and checks the administrator’s identity. The phone API does not expose the dashboard.
-- To upgrade from 0.4.x or 0.5.x to 0.6.0, upgrade in place and preserve `$TRIM_PKGETC/devices.json` and `$TRIM_PKGETC/bridge.token`. If startup fails, check `$TRIM_PKGVAR/bridge.log`, port availability, the configuration format, and socket permissions.
+- Version numbering restarts at v0.1.0. Before switching from a 0.4.x–0.6.x test build, back up `$TRIM_PKGETC/devices.json` and `$TRIM_PKGETC/bridge.token` securely. The NAS may require a reinstall. If startup fails, check `$TRIM_PKGVAR/bridge.log`, port availability, the configuration format, and socket permissions.
 
 ## Build and test
 
@@ -50,7 +50,7 @@ You can also download and extract `fnos-test-linux-amd64` or `fnos-test-linux-ar
 
 ## Sign for distribution
 
-The [fnOS workflow](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml) builds, verifies, and tests the signed packages on AMD64 and ARM64 runners. Run it manually on `main` or push changes to the signing workflow or packaging scripts on `main` to get Actions artifacts. When a GitHub Release tag matches the manifest version (for example, `v0.6.0`), the workflow attaches both FPKs and SHA-256 checksums after both architectures pass. App Center submission is separate.
+The [fnOS workflow](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml) builds, verifies, and tests the signed packages on AMD64 and ARM64 runners. Run it manually on `main` or push changes to the signing workflow or packaging scripts on `main` to get Actions artifacts. When a GitHub Release tag matches the manifest version (for example, `v0.1.0`), the workflow attaches both FPKs and SHA-256 checksums after both architectures pass. App Center submission is separate.
 
 Set the repository Actions secrets `FNOS_PRIVATE_KEY` and `FNOS_CERTIFICATE` to the full PEM text of the private key and certificate. The certificate can also be Base64-encoded PEM or DER. Use the issued `developer.crt` file contents. A CSR or filename will fail validation. The signing step removes the temporary private key on exit. Missing credentials fail the build. To verify the signature and file digests locally, run `python3 scripts/verify-fnos.py path/to/package.fpk --cert /secure/developer.crt` with Python cryptography installed. The fnOS platform checks account ownership and revocation.
 

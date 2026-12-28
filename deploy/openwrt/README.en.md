@@ -58,7 +58,7 @@ The Makefile packages a prebuilt binary. Match the CPU architecture, ABI, and SD
 Copy the matching IPK to `/tmp` on the router. Run the install command as an administrator, substituting your package filename, then verify that the `wakey` user and group exist. Generate a token with OpenSSL on the router or transfer one securely from a trusted computer. **Skip token generation if you already have a token.**
 
 ```sh
-opkg install /tmp/wakey_0.6.0-r1_x86_64.ipk
+opkg install /tmp/wakey_0.1.0-r1_x86_64.ipk
 umask 077
 openssl rand -hex 32 > /etc/wakey.token
 chown root:wakey /etc/wakey.token

@@ -1,5 +1,7 @@
 # Linux 安装指南
 
+> v0.1.0 重新开始版本编号。已安装 0.5.x 或 0.6.x 的用户请先备份 `~/.config/wakey/`。安装脚本不会自动降级。如需切换，请使用下方的本地包手动安装并核对包管理器的提示。
+
 ## Omarchy / Arch Linux 快速安装
 
 优先使用 AUR 的 `wakey-desktop-bin`。在[确认已收录](https://aur.archlinux.org/packages?K=wakey-desktop-bin&SeB=n)且上游地址为本仓库后，运行 `yay -S --needed wakey-desktop-bin`。AUR 会调用 makepkg 打包，Rust 程序已经编译完成，Omarchy 的主题和锁屏适配随包安装。首次提交见[维护者指南](#aur-publish)。
@@ -18,20 +20,20 @@ curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/instal
 
 | 系统 | Intel / AMD（x86_64） | ARM64（aarch64） |
 | --- | --- | --- |
-| 便携桌面 | `Wakey-0.6.0-x86_64.AppImage` | `Wakey-0.6.0-aarch64.AppImage` |
-| Ubuntu / Debian | `wakey_0.6.0-1_amd64.deb` | `wakey_0.6.0-1_arm64.deb` |
-| Arch / Omarchy | `wakey-desktop-bin-0.6.0-1-x86_64.pkg.tar.zst` | `wakey-desktop-bin-0.6.0-1-aarch64.pkg.tar.zst` |
+| 便携桌面 | `Wakey-0.1.0-x86_64.AppImage` | `Wakey-0.1.0-aarch64.AppImage` |
+| Ubuntu / Debian | `wakey_0.1.0-1_amd64.deb` | `wakey_0.1.0-1_arm64.deb` |
+| Arch / Omarchy | `wakey-desktop-bin-0.1.0-1-x86_64.pkg.tar.zst` | `wakey-desktop-bin-0.1.0-1-aarch64.pkg.tar.zst` |
 | 服务器或用户级安装 | `wakey-linux-amd64.tar.gz` | `wakey-linux-arm64.tar.gz` |
 
 AppImage 和 DEB 内含 Python 3.12 与 Qt 6，仍需系统提供图形驱动和基础桌面库。Qt 发行文件要求 x86_64 使用 glibc 2.28 或更新版本，ARM64 使用 glibc 2.39 或更新版本。两种架构的打包和无窗口启动测试均使用 Ubuntu 24.04。无图形环境的主机可直接使用原有压缩包里的 Rust 服务。
 
-下载同一版本的 `Wakey-Linux-0.6.0-SHA256SUMS`，进入下载目录后执行 `sha256sum --ignore-missing -c Wakey-Linux-0.6.0-SHA256SUMS`。确认所选文件显示 OK。
+下载同一版本的 `Wakey-Linux-0.1.0-SHA256SUMS`，进入下载目录后执行 `sha256sum --ignore-missing -c Wakey-Linux-0.1.0-SHA256SUMS`。确认所选文件显示 OK。
 
 ## AppImage
 
 ```sh
-chmod +x "Wakey-0.6.0-$(uname -m).AppImage"
-"./Wakey-0.6.0-$(uname -m).AppImage"
+chmod +x "Wakey-0.1.0-$(uname -m).AppImage"
+"./Wakey-0.1.0-$(uname -m).AppImage"
 ```
 
 若系统不允许使用 FUSE，在启动命令末尾添加 `--appimage-extract-and-run`。添加设备后按面板提示启动桥接。便携版只管理自己启动的桥接，关闭窗口后该子进程也会退出。需要常驻桥接时可选 DEB 或 Arch 包。可在命令行传入 `--bridge` 或 `--agent --dry-run` 运行内置的命令行程序，配置文件路径见[部署指南](deployment.md#desktop)。
@@ -44,10 +46,10 @@ Omarchy 手动安装请选 `.pkg.tar.zst`，无需解压或编译。在下载目
 
 ```sh
 # Ubuntu 或 Debian
-sudo apt install "./wakey_0.6.0-1_$(dpkg --print-architecture).deb"
+sudo apt install "./wakey_0.1.0-1_$(dpkg --print-architecture).deb"
 
 # Arch Linux、Omarchy 或有相应依赖的 Arch Linux ARM
-sudo pacman -U "./wakey-desktop-bin-0.6.0-1-$(uname -m).pkg.tar.zst"
+sudo pacman -U "./wakey-desktop-bin-0.1.0-1-$(uname -m).pkg.tar.zst"
 ```
 
 从应用菜单打开 Wakey，或运行 `wakey-panel`。服务由当前用户的 systemd 管理。添加设备后按提示启动，想要登录自启时执行 `systemctl --user enable --now wakey.service`。退出面板不停止已有服务。远程控制代理仍需按[配对指南](control.md)配置。
@@ -68,10 +70,10 @@ sudo pacman -U "./wakey-desktop-bin-0.6.0-1-$(uname -m).pkg.tar.zst"
 
 ## 可选的 AUR 构建文件
 
-一般用户直接安装上面的预编译包即可。`.src.tar.gz` 供自行重新打包使用。包名是 `wakey-desktop-bin`。AUR 上另一个名为 `wakey` 的项目与本仓库无关。即使没有 AUR 账号，也能从 GitHub 下载 `wakey-desktop-bin-0.6.0-1.src.tar.gz`。安装 `base-devel` 后用普通用户执行以下命令，先检查 PKGBUILD，再运行 makepkg。
+一般用户直接安装上面的预编译包即可。`.src.tar.gz` 供自行重新打包使用。包名是 `wakey-desktop-bin`。AUR 上另一个名为 `wakey` 的项目与本仓库无关。即使没有 AUR 账号，也能从 GitHub 下载 `wakey-desktop-bin-0.1.0-1.src.tar.gz`。安装 `base-devel` 后用普通用户执行以下命令，先检查 PKGBUILD，再运行 makepkg。
 
 ```sh
-tar xzf wakey-desktop-bin-0.6.0-1.src.tar.gz
+tar xzf wakey-desktop-bin-0.1.0-1.src.tar.gz
 cd wakey-desktop-bin
 less PKGBUILD
 makepkg -si
@@ -98,5 +100,5 @@ AUR 接收打包文件。发布前按 [Arch 官方指南](https://wiki.archlinux
    ```
 
 3. 把公钥这一整行添加到 AUR 的 **My Account → SSH Public Key**。把 `~/.ssh/wakey-aur` 私钥文件的完整文本保存为 [GitHub Actions Secret](https://github.com/Infinifar/Wakey/settings/secrets/actions) `AUR_SSH_PRIVATE_KEY`。私钥仅供 Actions 使用，请勿提交到仓库。工作流按 [AUR 公布的 Ed25519 指纹](https://aur.archlinux.org/)核对 SSH 主机。已有的 `AUR_KNOWN_HOSTS` 可继续使用，首次配置可省略。
-4. 在 [Linux desktop packages](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml) 选择 **Run workflow**，分支选 `main`，`tag` 填已发布的版本（例如 `v0.6.0`），只勾选 `aur_only`。该操作核对已发布的源包和双架构摘要，然后向 AUR 的 `wakey-desktop-bin` 仓库推送。首次成功推送即创建条目。
+4. 在 [Linux desktop packages](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml) 选择 **Run workflow**，分支选 `main`，`tag` 填已发布的版本（例如 `v0.1.0`），只勾选 `aur_only`。该操作核对已发布的源包和双架构摘要，然后向 AUR 的 `wakey-desktop-bin` 仓库推送。首次成功推送即创建条目。
 5. 在 [AUR](https://aur.archlinux.org/packages/wakey-desktop-bin) 核对包名、版本和上游地址。后续发布时，工作流在 GitHub 附件上传成功后自动同步。维护者应在每次发布前复核配方和依赖。

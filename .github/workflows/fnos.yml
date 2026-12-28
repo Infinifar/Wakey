@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/fnos.yml
+      - deploy/fnos/manifest
       - scripts/setup-fnpack.sh
       - scripts/package-fnos.py
       - scripts/verify-fnos.py

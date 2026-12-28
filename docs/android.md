@@ -2,11 +2,11 @@
 
 ## 安装与升级
 
-从 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载文件名以 `-release.apk` 结尾的安装包。Wakey 从 v0.4.0 起使用固定的发布证书签名。
+从 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载文件名以 `-release.apk` 结尾的安装包。v0.1.0 重新开始版本编号，沿用之前正式版的签名证书。`versionCode` 从 6 递增到 7，已安装正式版的用户通常可直接覆盖安装。
 
 从 v0.3.0 调试版迁移时，请先在应用设置中备份设备，另行保留原始证书文件、密码和令牌。由于签名发生变化，需要卸载调试版再安装正式版，随后恢复设置并重新导入凭据。以后使用同一发布证书签名的新版可直接覆盖升级。
 
-可用 Android SDK 的 `apksigner verify --print-certs Wakey-0.6.0-release.apk` 核对签名。发布证书的 SHA-256 指纹为 `68014ff749ec4b796a2522a358ddc71fe787ce1c500053a4df2663dc600b1cbe`。
+可用 Android SDK 的 `apksigner verify --print-certs Wakey-0.1.0-release.apk` 核对签名。发布证书的 SHA-256 指纹为 `68014ff749ec4b796a2522a358ddc71fe787ce1c500053a4df2663dc600b1cbe`。
 
 ## 添加与切换
 

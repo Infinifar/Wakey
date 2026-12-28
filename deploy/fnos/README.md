@@ -29,7 +29,7 @@
 - 首次启动自动生成桥接令牌。在「快捷操作 → 桥接令牌」中显示或复制。未添加设备时，入口在右上角。重新生成后旧令牌立即失效，需要更新所有手机。
 - Android 客户端的「添加设备 → 桥接」使用你自行提供的 HTTPS 地址、设备 ID 和桥接令牌。Wakey 不修改 NAS 的网络接入设置。独立的手机 API 只监听 `127.0.0.1:8787`，勿将明文端口暴露到公网。
 - 管理页面通过[管理员桌面入口](https://developer.fnnas.com/docs/core-concepts/app-entry/)访问，路径为 `/app/wakey`。应用通过专用 Unix 套接字接收飞牛转交的请求并检查管理员身份。手机端口不提供管理接口。
-- 从 0.4.x 或 0.5.x 升级到 0.6.0 时保留 `$TRIM_PKGETC/devices.json` 和 `$TRIM_PKGETC/bridge.token`。请使用升级方式，避免卸载时清空配置。启动失败时查看 `$TRIM_PKGVAR/bridge.log`，检查端口占用、配置格式和套接字权限。
+- v0.1.0 重新开始版本编号。若从 0.4.x 至 0.6.x 的测试包迁移，请先备份 `$TRIM_PKGETC/devices.json` 和 `$TRIM_PKGETC/bridge.token`，妥善保管令牌。系统可能拒绝降级或要求重新安装。启动失败时查看 `$TRIM_PKGVAR/bridge.log`，检查端口占用、配置格式和套接字权限。
 
 ## 从源码构建
 
@@ -50,7 +50,7 @@ python3 scripts/package-fnos.py arm64 target/aarch64-unknown-linux-musl/release/
 
 ## 正式签名
 
-[飞牛签名工作流](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml)在 AMD64 和 ARM64 上分别构建、验签并测试安装和启动。选择 `main` 手动运行或将签名流程的变更推送到 `main` 时，只生成 Actions 构建产物。发布与 `manifest` 版本一致的 GitHub Release（例如 `v0.6.0`）时，两个架构均通过测试后才会附加两个 FPK 和 SHA-256 校验文件。工作流不会提交到飞牛应用商店。
+[飞牛签名工作流](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml)在 AMD64 和 ARM64 上分别构建、验签并测试安装和启动。选择 `main` 手动运行或将签名流程的变更推送到 `main` 时，只生成 Actions 构建产物。发布与 `manifest` 版本一致的 GitHub Release（例如 `v0.1.0`）时，两个架构均通过测试后才会附加两个 FPK 和 SHA-256 校验文件。工作流不会提交到飞牛应用商店。
 
 在仓库的 Actions Secrets 中将 `FNOS_PRIVATE_KEY` 和 `FNOS_CERTIFICATE` 分别设置为私钥和证书的完整 PEM 文本。证书也支持 Base64 编码的 PEM 或 DER，请使用签发的 `developer.crt`，勿填写 CSR 或文件路径。签名步骤退出时删除临时私钥。缺少签名材料时构建会失败。可用 `python3 scripts/verify-fnos.py 路径.fpk --cert /secure/developer.crt` 在本地复核签名和包内文件（需要 Python cryptography）。证书归属和吊销状态由飞牛平台校验。
 

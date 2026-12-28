@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Published version, e.g. v0.5.0'
+        description: 'Published version, e.g. v0.1.0'
         required: true
       publish:
         type: boolean
