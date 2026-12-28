@@ -2,7 +2,9 @@
 
 ## Omarchy / Arch Linux 快速安装
 
-在终端用普通用户执行以下命令，按提示确认安装，再从启动器打开 **Wakey**。同一条命令也能升级。脚本自动识别架构、下载最新稳定版并核对 SHA-256，仅在最后一步使用 `sudo pacman -U` 安装预编译包和依赖。
+优先使用 AUR 的 `wakey-desktop-bin`。在[确认已收录](https://aur.archlinux.org/packages?K=wakey-desktop-bin&SeB=n)且上游地址为本仓库后，运行 `yay -S --needed wakey-desktop-bin`。AUR 会调用 makepkg 打包，Rust 程序已经编译完成，Omarchy 的主题和锁屏适配随包安装。首次提交见[维护者指南](#aur-publish)。
+
+如 AUR 尚未收录，可直接执行以下命令。脚本在有 yay 和 jq 时优先检查对应 AUR 包，否则使用校验过 SHA-256 的 GitHub 预编译包。按提示确认后，从启动器打开 **Wakey**。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/install-omarchy.sh | bash
@@ -81,6 +83,20 @@ makepkg -si
 
 [Linux desktop packages](../.github/workflows/linux-desktop.yml) 在正式 Release 发布时运行，也可从 main 手动指定已发布的版本。默认手动运行只构建，勾选 publish 才上传。若 Release 由 GitHub Actions 默认令牌创建，需从 main 调用 workflow_dispatch，或将发布脚本提交到对应的 `release/linux-vX.Y.Z` 分支。工作流会比对已有压缩包的 SHA-256。若尚无压缩包则从对应标签构建。已有同名附件的内容不一致时会停止，避免替换已发布的程序。
 
-若要同步至 [AUR](https://wiki.archlinux.org/title/AUR_submission_guidelines)，先在 AUR 账号注册专用 SSH 公钥，在 GitHub 仓库的 Actions Secrets 中添加 `AUR_SSH_PRIVATE_KEY` 和 `AUR_KNOWN_HOSTS`。后者为核对过官方指纹的 `aur.archlinux.org` 主机公钥记录。未配置时只发布 GitHub 附件。AUR 的 SSH 身份与 Android、飞牛应用签名相互独立。
+<a id="aur-publish"></a>
 
-给已经发布到 GitHub 的版本补同步时，打开 [Linux desktop packages 工作流](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml)，选择 **Run workflow**，分支选 `main`，输入 `v0.6.0` 并勾选 `aur_only`。这一路径直接校验并提交已发布的构建文件，无需重新打包。
+## 首次发布到 AUR
+
+AUR 接收打包文件。发布前按 [Arch 官方指南](https://wiki.archlinux.org/title/AUR_submission_guidelines)查重、审阅 PKGBUILD 和依赖。仓库工作流只提交 `PKGBUILD`、`.SRCINFO` 和 `launcher.py`。预编译的 AMD64 和 ARM64 文件保留在 GitHub Releases。
+
+1. 在 [AUR 注册](https://aur.archlinux.org/register)，完成邮箱验证并登录。已有账号可以直接登录。
+2. 在自己的电脑上运行下面两条命令。若密钥文件已经存在，请勿覆盖。专用密钥用于无人值守的 Actions，不设置口令，勿复用个人登录密钥或飞牛签名密钥。
+
+   ```sh
+   ssh-keygen -t ed25519 -C "Wakey AUR" -N '' -f ~/.ssh/wakey-aur
+   cat ~/.ssh/wakey-aur.pub
+   ```
+
+3. 把公钥这一整行添加到 AUR 的 **My Account → SSH Public Key**。把 `~/.ssh/wakey-aur` 私钥文件的完整文本保存为 [GitHub Actions Secret](https://github.com/Infinifar/Wakey/settings/secrets/actions) `AUR_SSH_PRIVATE_KEY`。私钥仅供 Actions 使用，请勿提交到仓库。工作流按 [AUR 公布的 Ed25519 指纹](https://aur.archlinux.org/)核对 SSH 主机。已有的 `AUR_KNOWN_HOSTS` 可继续使用，首次配置可省略。
+4. 在 [Linux desktop packages](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml) 选择 **Run workflow**，分支选 `main`，`tag` 填已发布的版本（例如 `v0.6.0`），只勾选 `aur_only`。该操作核对已发布的源包和双架构摘要，然后向 AUR 的 `wakey-desktop-bin` 仓库推送。首次成功推送即创建条目。
+5. 在 [AUR](https://aur.archlinux.org/packages/wakey-desktop-bin) 核对包名、版本和上游地址。后续发布时，工作流在 GitHub 附件上传成功后自动同步。维护者应在每次发布前复核配方和依赖。

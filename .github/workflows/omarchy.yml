@@ -8,11 +8,13 @@ on:
       - .github/workflows/omarchy.yml
       - scripts/install-omarchy.sh
       - deploy/linux/aur/PKGBUILD.in
+      - scripts/package-arch.sh
   pull_request:
     paths:
       - .github/workflows/omarchy.yml
       - scripts/install-omarchy.sh
       - deploy/linux/aur/PKGBUILD.in
+      - scripts/package-arch.sh
 
 permissions:
   contents: read
@@ -36,6 +38,9 @@ jobs:
         if: runner.arch == 'X64'
         run: |
           docker run --rm -i -v "$PWD/scripts/install-omarchy.sh:/install-omarchy.sh:ro" \
+            -v "$PWD/scripts/package-arch.sh:/package-arch.sh:ro" \
+            -v "$PWD/deploy/linux/aur/PKGBUILD.in:/PKGBUILD.in:ro" \
+            -v "$PWD/deploy/linux/launcher.py:/launcher.py:ro" \
             archlinux:base bash -euo pipefail -s <<'ARCH'
           sed -i 's/^#NoProgressBar/NoProgressBar/' /etc/pacman.conf
           pacman -Syu --noconfirm --needed sudo ttf-dejavu expect base-devel
@@ -84,5 +89,11 @@ jobs:
           for path in usr/share/wakey/{omarchy.py,Main.qml,Settings.qml} usr/bin/wakey-{agent,bridge,panel}; do
             bsdtar -xOf "$pkg" "$path" | cmp - "/$path"
           done
+          # Also test the next release template on both sets of prebuilt binaries.
+          cd "$(mktemp -d)"
+          cp /PKGBUILD.in /launcher.py .
+          curl -fsSLO "$base/wakey-linux-amd64.tar.gz" -O "$base/wakey-linux-arm64.tar.gz"
+          curl -fsSL "$base/Wakey-Linux-${version%-*}-SHA256SUMS" | sha256sum --ignore-missing -c -
+          bash /package-arch.sh "${version%-*}"
           RECIPE
           ARCH

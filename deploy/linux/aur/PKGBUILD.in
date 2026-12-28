@@ -1,8 +1,9 @@
-# One source recipe for Arch Linux and Arch Linux ARM.
+# Maintainer: Infinifar <141352987+Infinifar at users dot noreply dot github dot com>
+# One binary recipe for Arch Linux, Omarchy and Arch Linux ARM.
 pkgname=wakey-desktop-bin
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc="Wakey Wake-on-LAN desktop panel, bridge and optional control agent"
+pkgdesc="Wake-on-LAN panel with Omarchy theme support, a bridge and a control agent"
 url="https://github.com/Infinifar/Wakey"
 arch=('x86_64' 'aarch64')
 license=('MIT')

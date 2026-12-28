@@ -78,7 +78,7 @@
 | [Android 12–17](docs/android.md) | [v0.6.0 签名 APK](https://github.com/Infinifar/Wakey/releases/download/v0.6.0/Wakey-0.6.0-release.apk) · 多桥接分组、设置备份、13 种语言 |
 | [Windows](docs/deployment.md#windows) | 安装版 [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64-Setup.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64-Setup.exe) · 便携版 [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64.exe) |
 | [macOS 13+](docs/deployment.md#macos) | [Apple Silicon](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-arm64.zip) / [Intel](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-x64.zip) · 菜单栏常驻 |
-| [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage、DEB、Arch 包和 AUR 构建文件 · [Omarchy 一键安装](docs/omarchy.md) |
+| [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage、DEB、Arch 包和 AUR 构建文件 · [Omarchy 安装与 AUR](docs/omarchy.md) |
 | [Docker](docs/deployment.md#docker) | AMD64 / ARM64 · Docker Compose 部署，支持 [MCP 按需唤醒](docs/mcp.md) |
 | [飞牛 fnOS](deploy/fnos/README.md) | AMD64 / ARM64 · 选择设备后自动填入 MAC 和广播地址 · [签名 FPK 构建](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml) |
 | [OpenWrt](deploy/openwrt/README.md) | 按路由器架构选择 IPK，LuCI 支持 Argon 深浅主题 |

@@ -37,6 +37,11 @@ sed -e "s/@VERSION@/$version/g" \
             esac
         done
         bsdtar -xOf "$pkg" usr/lib/systemd/user/wakey.service | grep -Fx 'ExecStart=/usr/bin/wakey-bridge'
+        target=amd64
+        if [[ "$arch" == aarch64 ]]; then target=arm64; fi
+        for resource in omarchy.py Main.qml Settings.qml startup.py; do
+            bsdtar -xOf "$pkg" "usr/share/wakey/$resource" | cmp - "src/wakey-linux-$target/panel/$resource"
+        done
         mv "$pkg" ../
     done
 )

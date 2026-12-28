@@ -1,8 +1,18 @@
 # Wakey · Omarchy 4.6
 
-## 一条命令安装或升级
+## 首选 AUR 安装
 
-在 Omarchy 终端用普通用户执行。脚本会自动选择 x86_64 或 ARM64 的预编译桌面包，校验 SHA-256 后调用 `sudo pacman -U` 安装程序和依赖。确认安装后，在启动器搜索 **Wakey**，或运行 `wakey-panel`。
+Omarchy 4.6 自带 [yay](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-pkg-aur-install)。[AUR 查询结果](https://aur.archlinux.org/packages?K=wakey-desktop-bin&SeB=n)中出现 **wakey-desktop-bin** 且上游地址为 `https://github.com/Infinifar/Wakey` 后，使用以下命令，或从 Omarchy 的 AUR 安装菜单搜索这个完整包名。名为 `wakey` 的包属于另一个项目。
+
+```sh
+yay -S --needed wakey-desktop-bin
+```
+
+这个 `-bin` 包直接使用预编译好的 Rust 程序。即便看到 makepkg 输出，也只是在校验文件和组装软件包。它包含 Qt 6 面板、Omarchy 主题和字体适配、Hyprland 锁屏支持、控制代理与 systemd 用户服务。安装完成后在启动器搜索 **Wakey**，或运行 `wakey-panel`。
+
+## AUR 尚未收录时
+
+使用下方命令安装或升级。脚本会优先通过 yay 安装上游地址匹配的 AUR 包。找不到该包或缺少 yay、jq 时，脚本从 GitHub 下载同一配方生成的 Arch 包，检查 SHA-256 后调用 `sudo pacman -U`。按提示确认即可。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/install-omarchy.sh | bash
@@ -10,9 +20,9 @@ curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/instal
 
 [查看安装脚本](https://github.com/Infinifar/Wakey/blob/main/scripts/install-omarchy.sh) · [手动安装](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#arch) · [便携 AppImage](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#appimage)
 
-- 已安装相同或更新版本时直接退出。升级保留 `~/.config/wakey/` 中的设备和令牌。用过 `install.py` 的用户请先看[旧版迁移说明](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#migrate)。
-- 包内包含 Qt 6 面板、唤醒桥接和控制代理，无需安装 Rust、运行 makepkg 或手动安装 PySide6。首次启动会生成权限为 0600 的桥接令牌。远程控制和登录自启需自行开启。
-- 如只想校验下载，可把命令末尾的 `| bash` 改为 `| bash -s -- --check`。校验后会清理临时包。
+- 升级保留 `~/.config/wakey/` 中的设备和令牌。用过 `install.py` 的用户请先看[旧版迁移说明](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#migrate)。
+- 首次启动会生成权限为 0600 的桥接令牌。远程控制和登录自启需自行开启。
+- 如只想校验 GitHub 预编译包，可把命令末尾的 `| bash` 改为 `| bash -s -- --check`。校验后会清理临时包。
 
 Wakey 是独立的 Wayland 桌面窗口，面板只连接本机的 `127.0.0.1:8787`。使用系统包时，关闭面板不会停止由 systemd 管理的桥接。
 
