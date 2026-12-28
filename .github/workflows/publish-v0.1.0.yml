@@ -1,82 +1,296 @@
-name: Cross-build Wakey v0.1.0 for Apple Silicon with Xcode and Rust
+name: Publish Wakey v0.1.0
 on:
   push:
     branches: ['release/wakey-0.1.0']
 permissions:
   contents: read
-  actions: read
+concurrency:
+  group: wakey-release-v0.1.0
+env:
+  WAKEY_SOURCE: 4b7f2606ee96e8135c59a5caf89874c84f75b402
+  WAKEY_TAG: v0.1.0
 jobs:
-  macos-arm64:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      actions: read
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 4b7f2606ee96e8135c59a5caf89874c84f75b402
+          ref: ${{ env.WAKEY_SOURCE }}
           persist-credentials: false
-      - name: Build the arm64 graphical app and commands with Apple's macOS SDK
+      - name: Check pinned upstream jobs, the cross-build and the Windows artifact test
         env:
-          MACOSX_DEPLOYMENT_TARGET: '13.0'
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "4b7f2606ee96e8135c59a5caf89874c84f75b402"
-          rustup toolchain install 1.91.1 --profile minimal --target aarch64-apple-darwin
-          bash scripts/package-macos.sh arm64 mac-app
-          cargo +1.91.1 build --locked --release --target aarch64-apple-darwin -p wakey-agent -p wakey-bridge
-          out=target/aarch64-apple-darwin/release
-          for program in wakey-bridge wakey-agent; do
-            test "$(lipo -archs "$out/$program")" = arm64
-            codesign --force --sign - --timestamp=none "$out/$program"
-            codesign --verify --strict "$out/$program"
+          test "$(git rev-parse HEAD)" = "$WAKEY_SOURCE"
+          api="repos/$GITHUB_REPOSITORY"
+          check() {
+            gh api "$api/actions/runs/$1" | jq -e --arg sha "$2" '.head_sha==$sha and .event=="push" and .status=="completed"'
+          }
+          check 52263686055 "$WAKEY_SOURCE"
+          check 52263685958 "$WAKEY_SOURCE"
+          check 52266339267 62fd8aa9e4396a1e1182a61a66e27c03ef876ce9
+          check 52263953955 e316f2e84883b506d6edee3e443a6634440ef90a
+          gh api "$api/actions/runs/52266339267" --jq .conclusion | grep -Fx success
+          gh api "$api/actions/runs/52263686055" --jq .conclusion | grep -Fx success
+          gh api "$api/actions/runs/52263685958/jobs" | jq -e '
+            [.jobs[] | select(.conclusion == "success")] | length == 7'
+          gh api "$api/actions/runs/52263685958/jobs" | jq -e '
+            [.jobs[] | select((.name | startswith("bridge (macos-latest,")) and .conclusion == "cancelled" and (.runner_name == null or .runner_name == ""))] | length == 1'
+          gh api "$api/actions/runs/52263953955/jobs" | jq -e '
+            [.jobs[] | select(.name != "publish" and .conclusion == "success")] | length == 12'
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52263686055
+          pattern: 'wakey-fnos-*.fpk'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+          skip-decompress: true
+      - name: Verify the signed fnOS packages against the original developer public key
+        run: |
+          set -euo pipefail
+          if ! /usr/bin/python3 -c 'import cryptography.x509'; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3-cryptography
+          fi
+          for arch in amd64 arm64; do
+            pkg="collected/wakey-fnos-$arch-0.1.0.fpk"
+            cert="$RUNNER_TEMP/$arch.crt"
+            tar xOzf "$pkg" META-INF/developer.crt > "$cert"
+            digest=$(openssl x509 -in "$cert" -noout -pubkey | openssl pkey -pubin -outform der | sha256sum | cut -d ' ' -f1)
+            test "$digest" = e6cfaddb834e354baf78eb8052c5736f9c8a1d12c064567f1e6afbcf10b76d6d
+            /usr/bin/python3 scripts/verify-fnos.py "$pkg" --cert "$cert"
+            tar xOzf "$pkg" manifest > "$RUNNER_TEMP/fpk-$arch"
+            grep -Eq '^version[[:space:]]*=[[:space:]]*0\.1\.0$' "$RUNNER_TEMP/fpk-$arch"
+            platform=x86
+            if [[ "$arch" = arm64 ]]; then platform=arm; fi
+            grep -Eq "^platform[[:space:]]*=[[:space:]]*$platform$" "$RUNNER_TEMP/fpk-$arch"
           done
-          tar -czf wakey-macos-arm64.tar.gz -C "$out" wakey-bridge wakey-agent
-      - name: Verify the Apple Silicon archive, version, links and code signature
-        run: |
-          set -euo pipefail
-          ditto -x -k mac-app/Wakey-macOS-arm64.zip "$RUNNER_TEMP/unpacked"
-          app="$RUNNER_TEMP/unpacked/Wakey.app"
-          exe="$app/Contents/MacOS/Wakey"
-          codesign --verify --strict --verbose "$app"
-          test "$(lipo -archs "$exe")" = arm64
-          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "0.1.0"
-          test "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" = "13.0"
-          otool -L "$exe" | tee "$RUNNER_TEMP/links"
-          grep -F '/SwiftUI.framework/' "$RUNNER_TEMP/links"
-          grep -F '/ServiceManagement.framework/' "$RUNNER_TEMP/links"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
-          path: mac-app/Wakey-macOS-arm64.zip
-          archive: false
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+          github-token: ${{ github.token }}
+          run-id: 52263953955
+          pattern: 'android-release'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8
         with:
-          name: wakey-macos-arm64
-          path: wakey-macos-arm64.tar.gz
-          if-no-files-found: error
-  verify-windows-download:
-    runs-on: ubuntu-latest
-    steps:
-      - &download-windows
-        uses: actions/download-artifact@v8
+          github-token: ${{ github.token }}
+          run-id: 52263953955
+          pattern: 'openwrt-*'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52263953955
+          pattern: 'docker-*'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52263953955
+          pattern: 'desktop-*'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
           run-id: 52263685958
-          pattern: Wakey-Windows-*.exe
+          pattern: 'wakey-macos-x64'
+          path: collected
           merge-multiple: true
-          skip-decompress: true
           digest-mismatch: error
-      - name: Check standalone executable formats
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52266339267
+          pattern: 'wakey-macos-arm64'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52263685958
+          pattern: 'Wakey-Windows-*.exe'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+          skip-decompress: true
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52263685958
+          pattern: 'Wakey-macOS-x64.zip'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+          skip-decompress: true
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52266339267
+          pattern: 'Wakey-macOS-arm64.zip'
+          path: collected
+          merge-multiple: true
+          digest-mismatch: error
+          skip-decompress: true
+      - name: Check each platform and assemble the offline bundle
+        shell: bash
         run: |
+          set -euo pipefail
+          bundle=Wakey-0.1.0
+          ls -lh collected
+          mkdir -p "$bundle"/{linux,windows/{x64,arm64},macos,docker,openwrt,deploy/{desktop,docker,openwrt,fnos}} release
+          cp collected/Wakey-0.1.0-release.apk "$bundle/"
+          for arch in amd64 arm64; do
+            cp "collected/wakey-linux-$arch.tar.gz" "$bundle/linux/"
+            cp "collected/Wakey-0.1.0-docker-linux-$arch.tar.gz" "$bundle/docker/"
+          done
+          for arch in x64 arm64; do
+            cp "collected/Wakey-Windows-$arch-Setup.exe" "collected/Wakey-Windows-$arch.exe" "$bundle/windows/$arch/"
+            cp "collected/wakey-macos-$arch.tar.gz" "$bundle/macos/"
+            cp "collected/Wakey-macOS-$arch.zip" "$bundle/macos/"
+          done
+          for arch in aarch64_generic aarch64_cortex-a53 aarch64_cortex-a72 aarch64_cortex-a76 x86_64; do
+            cp "collected/wakey_0.1.0-r1_$arch.ipk" "$bundle/openwrt/"
+          done
           python3 - <<'PY'
           from pathlib import Path
-          from struct import unpack_from
-          for arch, cpu in [('x64', 0x8664), ('arm64', 0xaa64)]:
-              for suffix in ['', '-Setup']:
-                  data = Path(f'Wakey-Windows-{arch}{suffix}.exe').read_bytes()
-                  pe = unpack_from('<I', data, 60)[0]
-                  assert data[:2] == b'MZ' and data[pe:pe+4] == b'PE\0\0'
-                  assert unpack_from('<H', data, pe + 4)[0] == cpu
-                  assert unpack_from('<H', data, pe + 24 + 68)[0] == 2  # Windows GUI
-                  assert b'd3d12.dll' not in data.lower()
+          import zipfile, plistlib, struct
+          base = Path("collected")
+          for arch, pe, cpu in [("arm64", 0xaa64, 0x100000c), ("x64", 0x8664, 0x1000007)]:
+              for suffix in ["", "-Setup"]:
+                  data = (base / f"Wakey-Windows-{arch}{suffix}.exe").read_bytes()
+                  offset = struct.unpack_from("<I", data, 60)[0]
+                  assert data[:2] == b"MZ" and struct.unpack_from("<H", data, offset + 4)[0] == pe
+              with zipfile.ZipFile(base / f"Wakey-macOS-{arch}.zip") as z:
+                  assert z.testzip() is None
+                  binary = z.read("Wakey.app/Contents/MacOS/Wakey")
+                  assert struct.unpack_from("<II", binary) == (0xfeedfacf, cpu)
+                  assert plistlib.loads(z.read("Wakey.app/Contents/Info.plist"))["CFBundleShortVersionString"] == "0.1.0"
           PY
+          for archive in "$bundle"/{linux,macos,docker}/*.tar.gz; do gzip -t "$archive"; done
+          cp README.md README.en.md devices.example.json compose.yaml LICENSE "$bundle/"
+          cp -R docs "$bundle/"
+          cp deploy/desktop/{agent.example.json,wakey.service} "$bundle/deploy/desktop/"
+          cp deploy/docker/Caddyfile* deploy/docker/mcp.example.json "$bundle/deploy/docker/"
+          cp collected/wakey-fnos-*.fpk "$bundle/deploy/fnos/"
+          cp deploy/openwrt/README{,.en}.md "$bundle/deploy/openwrt/"
+          cp deploy/fnos/README{,.en}.md "$bundle/deploy/fnos/"
+          git archive --format=zip --prefix=Wakey/ -o "$bundle/Wakey-0.1.0-source.zip" "$WAKEY_SOURCE"
+          git rev-parse HEAD > "$bundle/COMMIT"
+          (
+            cd "$bundle"
+            find . -type f -print0 | sort -z > "$RUNNER_TEMP/bundle-files"
+            xargs -0 sha256sum < "$RUNNER_TEMP/bundle-files" > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+          zip -qr "release/$bundle.zip" "$bundle"
+          cp "$bundle/Wakey-0.1.0-release.apk" "$bundle/windows"/*/*.exe "$bundle"/{linux,macos,docker,openwrt}/* release/
+          cp "$bundle"/deploy/fnos/*.fpk release/
+          cp collected/*.AppImage collected/*.deb collected/*.pkg.tar.zst collected/*.src.tar.gz release/
+          (
+            cd release
+            files=(wakey-linux-{amd64,arm64}.tar.gz Wakey-0.1.0-{x86_64,aarch64}.AppImage
+                   wakey_0.1.0-1_{amd64,arm64}.deb wakey-desktop-bin-0.1.0-1-{aarch64,x86_64}.pkg.tar.zst
+                   wakey-desktop-bin-0.1.0-1.src.tar.gz)
+            sha256sum "${files[@]}" > Wakey-Linux-0.1.0-SHA256SUMS
+            sha256sum -c Wakey-Linux-0.1.0-SHA256SUMS
+            sha256sum wakey-fnos-{amd64,arm64}-0.1.0.fpk > wakey-fnos-v0.1.0-SHA256SUMS
+            sha256sum -c wakey-fnos-v0.1.0-SHA256SUMS
+            sha256sum ./* > "$RUNNER_TEMP/release-sums"
+            mv "$RUNNER_TEMP/release-sums" SHA256SUMS
+            sha256sum -c SHA256SUMS
+            unzip -tq "$bundle.zip"
+            test "$(find . -type f | wc -l)" -eq 31
+          )
+      - name: Stage a draft for this exact source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(git rev-parse HEAD)" = "$WAKEY_SOURCE"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Wakey 0.1.0
 
+          这次从 0.1.0 重新编号。飞牛提供 AMD64 和 ARM64 两个正式签名的安装包，Omarchy 可以直接安装预编译桌面包。项目首页与飞牛、OpenWrt 指南现已提供[中文](https://github.com/Infinifar/Wakey/blob/v0.1.0/README.md)和[英文](https://github.com/Infinifar/Wakey/blob/v0.1.0/README.en.md)版本。
+
+          ### 下载安装
+
+          | 平台 | 选择安装包 |
+          | --- | --- |
+          | Android 12–17 | [签名 APK](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-0.1.0-release.apk)，沿用发布证书，内部版本号从 6 升至 7。 |
+          | 飞牛 fnOS | [AMD64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-fnos-amd64-0.1.0.fpk) · [ARM64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-fnos-arm64-0.1.0.fpk) · [手动安装说明](https://github.com/Infinifar/Wakey/blob/v0.1.0/deploy/fnos/README.md) |
+          | Windows | 安装版 [x64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-Windows-x64-Setup.exe) · [ARM64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-Windows-arm64-Setup.exe)。便携版选择文件名不含 Setup 的 EXE。 |
+          | macOS 13+ | [Apple Silicon](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-macOS-arm64.zip) · [Intel](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-macOS-x64.zip)，另附命令行工具。 |
+          | Omarchy / Arch | [x86_64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-desktop-bin-0.1.0-1-x86_64.pkg.tar.zst) · [aarch64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-desktop-bin-0.1.0-1-aarch64.pkg.tar.zst) · [安装说明](https://github.com/Infinifar/Wakey/blob/v0.1.0/docs/omarchy.md)。包含主题适配、面板、Bridge 和 Agent。AUR 配方另附。 |
+          | 其他 Linux 桌面与服务器 | AMD64、ARM64 均提供 AppImage、DEB 和原生 tar.gz。[使用指南](https://github.com/Infinifar/Wakey/blob/v0.1.0/docs/linux.md) |
+          | Docker 与 OpenWrt | 含 MCP 的 AMD64 和 ARM64 离线镜像，以及 OpenWrt 24.10 的 5 种 IPK。 |
+
+          ### 从原有版本迁移
+
+          - 已经安装 0.5.x 或 0.6.x 的用户请先备份设置和凭据。Android 正式版通常可以直接覆盖安装。部分系统会将 0.1.0 识别为降级，可能需要手动重装。Omarchy 脚本不会自动降级。
+          - Apple Silicon 版使用 Intel Mac 上的 Xcode 和 Rust 交叉构建。已核对 arm64 架构、代码签名及框架链接，未在 Apple Silicon 真机上运行。
+          - Windows 未使用 Authenticode 签名，macOS 使用本地临时签名，未经 Apple 公证。请核对 SHA256SUMS。
+          - Wakey-0.1.0.zip 包含签名 APK、Windows、macOS、原生 Linux 工具、Docker、OpenWrt、签名 FPK、源码和文档。Linux 桌面安装包请单独下载。
+
+          [完整变更](https://github.com/Infinifar/Wakey/compare/v0.6.0...v0.1.0)
+          NOTES
+          gh api --paginate "$api/releases?per_page=100" --slurp | jq --arg tag "$WAKEY_TAG" '[.[][] | select(.tag_name==$tag)]' > "$RUNNER_TEMP/match"
+          gh api "$api/git/matching-refs/tags/$WAKEY_TAG" | jq -e --arg tag "refs/tags/$WAKEY_TAG" --arg sha "$WAKEY_SOURCE" 'all(.[]; .ref != $tag or .object.sha == $sha)'
+          if [[ $(jq length "$RUNNER_TEMP/match") == 0 ]]; then
+            jq -n --arg sha "$WAKEY_SOURCE" --arg tag "$WAKEY_TAG" --rawfile body "$RUNNER_TEMP/notes.md" \
+              '{tag_name:$tag,name:"Wakey 0.1.0",target_commitish:$sha,draft:true,prerelease:false,body:$body}' | \
+              gh api -X POST "$api/releases" --input - > "$RUNNER_TEMP/draft"
+          else
+            jq -e 'length==1' "$RUNNER_TEMP/match"
+            jq '.[0]' "$RUNNER_TEMP/match" > "$RUNNER_TEMP/draft"
+          fi
+          release_id=$(jq -er --arg sha "$WAKEY_SOURCE" --arg tag "$WAKEY_TAG" 'select(.draft and .target_commitish==$sha and .tag_name==$tag)|.id' "$RUNNER_TEMP/draft")
+          gh release upload "$WAKEY_TAG" release/* --clobber
+          for wait in 1 2 4 8 16; do
+            gh api "$api/releases/$release_id" | jq -r '.assets[] | [.name,.digest,.state] | @tsv' > "$RUNNER_TEMP/remote-assets"
+            if test "$(grep -c 'sha256:' "$RUNNER_TEMP/remote-assets")" -eq 31; then break; fi
+            sleep "$wait"
+          done
+          cat "$RUNNER_TEMP/remote-assets"
+          test "$(wc -l < "$RUNNER_TEMP/remote-assets")" -eq 31
+          for asset in release/*; do
+            checksum=$(sha256sum "$asset" | cut -d ' ' -f1)
+            grep -Fx "$(printf '%s\tsha256:%s\tuploaded' "${asset##*/}" "$checksum")" "$RUNNER_TEMP/remote-assets"
+          done
+          gh api -X PATCH "$api/releases/$release_id" -F draft=false -f make_latest=true --jq '.html_url'
+          sleep 8
+      - name: Verify every download against the published checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/git/ref/tags/$WAKEY_TAG" --jq .object.sha)" = "$WAKEY_SOURCE"
+          for delay in 1 2 4 8 16; do
+            gh api "$api/releases/latest" > "$RUNNER_TEMP/latest.json"
+            if jq -e '.tag_name == "v0.1.0"' "$RUNNER_TEMP/latest.json"; then break; fi
+            sleep "$delay"
+          done
+          jq -e '.tag_name == "v0.1.0" and (.draft == false) and (.prerelease == false) and (.assets | length == 31)' "$RUNNER_TEMP/latest.json"
+          gh release download "$WAKEY_TAG" --dir checked --repo "$GITHUB_REPOSITORY"
+          cmp release/SHA256SUMS checked/SHA256SUMS
+          (cd checked && sha256sum -c SHA256SUMS)
+          unzip -p checked/Wakey-0.1.0.zip Wakey-0.1.0/Wakey-0.1.0-release.apk | cmp checked/Wakey-0.1.0-release.apk -
