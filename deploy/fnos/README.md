@@ -1,3 +1,5 @@
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
+
 # Wakey · 飞牛 fnOS
 
 在 **fnOS 1.1.3100 及以上** 的 NAS 上原生运行 Wakey，无需 Docker。安装后由管理员从飞牛桌面选择电脑，核对自动填入的 MAC 和广播地址即可唤醒。管理界面使用[飞牛统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/)。
@@ -46,4 +48,8 @@ python3 scripts/package-fnos.py arm64 target/aarch64-unknown-linux-musl/release/
 
 可在安装了 Python Playwright 和 Chromium 的开发机上运行 `python3 scripts/fnos_ui_smoke.py`，使用模拟数据检查设备切换、唤醒目标、令牌隐藏、断线重试和窄屏布局。此项测试不会访问 NAS 或发送真实唤醒包。
 
-正式分发前请按[飞牛应用签名指南](https://developer.fnnas.com/docs/quick-started/app-signing/)申请有效开发者证书，移除 `--nosign`，使用已导入的证书或传入 `--key /secure/developer.key --cert /secure/developer.crt`。私钥保存在源码和打包目录之外。签名后按[官方测试流程](https://developer.fnnas.com/docs/quick-started/test-application/)在目标 fnOS 上复测。
+## 正式签名
+
+开发者认证通过后，在[开发者中心](https://developer.fnnas.com/console)的证书管理页面上传 `developer.csr`，下载签发的 `developer.crt`。证书必须与生成 CSR 的私钥配套。只上传 CSR，私钥保存在源码和打包目录之外。
+
+对两个架构分别执行上面的打包命令，把 `--nosign` 换成 `--key /secure/developer.key --cert /secure/developer.crt`。也可以先[导入证书](https://developer.fnnas.com/docs/quick-started/app-signing/)，再省略这三个选项。签名后按[官方测试流程](https://developer.fnnas.com/docs/quick-started/test-application/)在目标 fnOS 上复测。

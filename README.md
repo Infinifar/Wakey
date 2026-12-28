@@ -1,3 +1,5 @@
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
+
 <h1 align="center">
   <a href="docs/images/launcher.png"><img src="docs/images/launcher.png" width="80" alt="Wakey 眨眼电源图标"></a><br>
   Wakey

@@ -1,3 +1,5 @@
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md" lang="en">English</a></p>
+
 # OpenWrt 与 LuCI
 
 让 OpenWrt 路由器为同网段的电脑发送唤醒包。安装一个 `wakey` IPK 即可通过 LuCI 或 UCI 配置桥接，服务由 procd 管理。默认禁用，不修改防火墙，也不监听 WAN。
