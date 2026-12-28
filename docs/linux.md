@@ -1,5 +1,17 @@
 # Linux 安装指南
 
+## Omarchy / Arch Linux 快速安装
+
+在终端用普通用户执行以下命令，按提示确认安装，再从启动器打开 **Wakey**。同一条命令也能升级。脚本自动识别架构、下载最新稳定版并核对 SHA-256，仅在最后一步使用 `sudo pacman -U` 安装预编译包和依赖。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/install-omarchy.sh | bash
+```
+
+[查看脚本](../scripts/install-omarchy.sh) · [Omarchy 主题和使用](omarchy.md) · [旧版迁移和卸载](#migrate)
+
+## 手动安装
+
 从 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载和硬件匹配的文件。运行 `uname -m` 确认架构。同一台电脑只需选择一种安装方式。
 
 | 系统 | Intel / AMD（x86_64） | ARM64（aarch64） |
@@ -22,9 +34,11 @@ chmod +x "Wakey-0.6.0-$(uname -m).AppImage"
 
 若系统不允许使用 FUSE，在启动命令末尾添加 `--appimage-extract-and-run`。添加设备后按面板提示启动桥接。便携版只管理自己启动的桥接，关闭窗口后该子进程也会退出。需要常驻桥接时可选 DEB 或 Arch 包。可在命令行传入 `--bridge` 或 `--agent --dry-run` 运行内置的命令行程序，配置文件路径见[部署指南](deployment.md#desktop)。
 
+<a id="arch"></a>
+
 ## DEB 和 Arch
 
-在下载目录中选择适合系统的命令。使用普通用户打开面板，首次打开时会生成私有桥接令牌。安装过程不启动桥接或本机控制服务。
+Omarchy 手动安装请选 `.pkg.tar.zst`，无需解压或编译。在下载目录中选择适合系统的命令。使用普通用户打开面板，首次打开时会生成私有桥接令牌。安装过程不启动桥接或本机控制服务。
 
 ```sh
 # Ubuntu 或 Debian
@@ -36,6 +50,10 @@ sudo pacman -U "./wakey-desktop-bin-0.6.0-1-$(uname -m).pkg.tar.zst"
 
 从应用菜单打开 Wakey，或运行 `wakey-panel`。服务由当前用户的 systemd 管理。添加设备后按提示启动，想要登录自启时执行 `systemctl --user enable --now wakey.service`。退出面板不停止已有服务。远程控制代理仍需按[配对指南](control.md)配置。
 
+<a id="migrate"></a>
+
+## 旧版迁移和卸载
+
 升级保留 `~/.config/wakey/`。从旧版用户级安装迁移时，先退出旧面板并运行 `systemctl --user stop wakey.service`。请备份旧的 `~/.config/systemd/user/wakey.service`、`~/.local/bin/wakey-*` 和旧菜单项，将它们移出搜索路径后执行 `systemctl --user daemon-reload`，避免覆盖系统安装。卸载前可先执行 `systemctl --user disable --now wakey.service`，然后使用 `sudo apt remove wakey` 或 `sudo pacman -R wakey-desktop-bin`。用户的设备和令牌仍保留。
 
 ## 让手机控制这台电脑
@@ -46,9 +64,9 @@ sudo pacman -U "./wakey-desktop-bin-0.6.0-1-$(uname -m).pkg.tar.zst"
 
 <img src="images/omarchy-settings.png" width="720" alt="Omarchy 设置页，左侧为本机操作权限，右侧为登录与服务启动选项">
 
-## 从 AUR 构建文件安装
+## 可选的 AUR 构建文件
 
-包名是 `wakey-desktop-bin`。AUR 上另一个名为 `wakey` 的项目与本仓库无关。即使没有 AUR 账号，也能从 GitHub 下载 `wakey-desktop-bin-0.6.0-1.src.tar.gz`。安装 `base-devel` 后用普通用户执行以下命令，先检查 PKGBUILD，再运行 makepkg。
+一般用户直接安装上面的预编译包即可。`.src.tar.gz` 供自行重新打包使用。包名是 `wakey-desktop-bin`。AUR 上另一个名为 `wakey` 的项目与本仓库无关。即使没有 AUR 账号，也能从 GitHub 下载 `wakey-desktop-bin-0.6.0-1.src.tar.gz`。安装 `base-devel` 后用普通用户执行以下命令，先检查 PKGBUILD，再运行 makepkg。
 
 ```sh
 tar xzf wakey-desktop-bin-0.6.0-1.src.tar.gz

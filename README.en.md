@@ -75,7 +75,7 @@ Wakey v0.6.0 with sample devices and network settings. The macOS and fnOS screen
 | [Android 12–17](docs/android.md) | [Signed APK for v0.6.0](https://github.com/Infinifar/Wakey/releases/download/v0.6.0/Wakey-0.6.0-release.apk) · Group devices by bridge, back up settings, and choose from 13 languages. |
 | [Windows](docs/deployment.md#windows) | Installer [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64-Setup.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64-Setup.exe) · Portable [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64.exe) |
 | [macOS 13+](docs/deployment.md#macos) | [Apple silicon](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-arm64.zip) / [Intel](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-x64.zip) · Runs in the menu bar. |
-| [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage, DEB, Arch packages, and AUR build files · [Omarchy panel](docs/omarchy.md) |
+| [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage, DEB, Arch packages, and AUR build files · [One-command Omarchy install](docs/omarchy.md) |
 | [Docker](docs/deployment.md#docker) | AMD64 / ARM64 · Deploy with Docker Compose or let an AI agent [wake a device via MCP](docs/mcp.md). |
 | [fnOS](deploy/fnos/README.en.md) | AMD64 / ARM64 · Select a device to fill in its MAC and broadcast addresses. [Signed FPK builds](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml). |
 | [OpenWrt](deploy/openwrt/README.en.md) | Choose the IPK for your router’s architecture. LuCI supports Argon’s light and dark themes. |

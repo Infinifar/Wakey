@@ -1,0 +1,54 @@
+name: Omarchy installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/omarchy.yml
+      - scripts/install-omarchy.sh
+  pull_request:
+    paths:
+      - .github/workflows/omarchy.yml
+      - scripts/install-omarchy.sh
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check the published package for the runner CPU
+        run: |
+          bash -n scripts/install-omarchy.sh
+          bash scripts/install-omarchy.sh --check
+      - name: Install from a pipe and launch the panel on a clean Arch system
+        if: runner.arch == 'X64'
+        run: |
+          docker run --rm -i -v "$PWD/scripts/install-omarchy.sh:/install-omarchy.sh:ro" \
+            archlinux:base bash -euo pipefail -s <<'ARCH'
+          pacman -Syu --noconfirm --needed sudo ttf-dejavu
+          useradd -m desktop
+          echo 'desktop ALL=(root) NOPASSWD: /usr/bin/pacman -U --needed /tmp/*.pkg.tar.zst' > /etc/sudoers.d/wakey
+          chmod 440 /etc/sudoers.d/wakey
+          # Give the installer a controlling terminal for pacman's confirmation.
+          printf 'y\n' | runuser -u desktop -- script -qec 'cat /install-omarchy.sh | bash' /dev/null
+          pacman -Qk wakey-desktop-bin
+          grep -Fx 'Exec=wakey-panel' /usr/share/applications/io.github.infinifar.Wakey.desktop
+          test -x /usr/bin/wakey-bridge && test -x /usr/bin/wakey-agent
+          runuser -u desktop -- env QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+            timeout 45 wakey-panel --ui-smoke
+          token=/home/desktop/.config/wakey/bridge.token
+          test "$(stat -c '%a' "$token")" = 600
+          before=$(sha256sum "$token")
+          runuser -u desktop -- bash /install-omarchy.sh
+          test "$before" = "$(sha256sum "$token")"
+          ARCH

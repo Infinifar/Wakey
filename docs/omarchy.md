@@ -1,20 +1,20 @@
 # Wakey · Omarchy 4.6
 
-Wakey 的 Qt 6 面板是独立的 Wayland 桌面窗口。依赖 PySide6 和 Qt Quick QML，与 Rust 桥接分别运行。用户级安装的面板关闭后，systemd 桥接继续运行。面板只连接当前电脑的 `127.0.0.1:8787`。无桌面的 Linux 主机可以直接运行 `bin/wakey-bridge`，无需 Qt。
+## 一条命令安装或升级
 
-## 安装
-
-下文适用于 `tar.gz` 用户级安装。AppImage、DEB 和 Arch 包的安装方式与桥接生命周期见 [Linux 安装指南](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md)。
-
-`uname -m` 显示 `x86_64` 时选择 `linux-amd64`，显示 `aarch64` 时选择 `linux-arm64`。用普通用户解压对应的 tar.gz，进入解压后的目录运行以下命令。
+在 Omarchy 终端用普通用户执行。脚本会自动选择 x86_64 或 ARM64 的预编译桌面包，校验 SHA-256 后调用 `sudo pacman -U` 安装程序和依赖。确认安装后，在启动器搜索 **Wakey**，或运行 `wakey-panel`。
 
 ```sh
-sudo pacman -S --needed pyside6 qt6-declarative
-python3 install.py
-~/.local/bin/wakey-panel
+curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/install-omarchy.sh | bash
 ```
 
-从源码安装时，在仓库根目录执行 `cargo build --locked --release --workspace` 和 `python3 apps/linux/install.py`。安装器更新当前用户的程序、面板资源、系统菜单项和 systemd 用户单元。不会覆盖设备列表和已有桥接令牌。首次安装自动生成 `~/.config/wakey/bridge.token`，权限为 0600，不在终端输出。不会自动启用开机启动、开放端口或启动远程控制程序。
+[查看安装脚本](https://github.com/Infinifar/Wakey/blob/main/scripts/install-omarchy.sh) · [手动安装](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#arch) · [便携 AppImage](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#appimage)
+
+- 已安装相同或更新版本时直接退出。升级保留 `~/.config/wakey/` 中的设备和令牌。用过 `install.py` 的用户请先看[旧版迁移说明](https://github.com/Infinifar/Wakey/blob/main/docs/linux.md#migrate)。
+- 包内包含 Qt 6 面板、唤醒桥接和控制代理，无需安装 Rust、运行 makepkg 或手动安装 PySide6。首次启动会生成权限为 0600 的桥接令牌。远程控制和登录自启需自行开启。
+- 如只想校验下载，可把命令末尾的 `| bash` 改为 `| bash -s -- --check`。校验后会清理临时包。
+
+Wakey 是独立的 Wayland 桌面窗口，面板只连接本机的 `127.0.0.1:8787`。使用系统包时，关闭面板不会停止由 systemd 管理的桥接。
 
 ## 使用
 
@@ -31,6 +31,18 @@ python3 install.py
 
 ## 故障排查
 
-- 启动器找不到应用时，确认 `~/.local/bin` 在桌面会话的 PATH 中，或直接执行 `~/.local/bin/wakey-panel`。
+- 启动器找不到应用时，执行 `pacman -Q wakey-desktop-bin` 检查安装状态，再尝试 `/usr/bin/wakey-panel`。
 - 桥接未就绪时，检查 `systemctl --user status wakey.service` 和 `journalctl --user -u wakey.service`。用户服务需要非空有效的设备列表。
 - 面板测试命令为 `python3 scripts/panel_smoke.py`，在仓库根目录执行。测试使用 Qt 无窗口后端与临时目录，不发出真实电源操作。
+
+## 可选的用户级安装
+
+若需要将程序放入 `~/.local/`，从 [Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载并解压 `wakey-linux-amd64.tar.gz` 或 `wakey-linux-arm64.tar.gz`。进入解压目录后运行以下命令。
+
+```sh
+sudo pacman -S --needed pyside6 qt6-declarative
+python3 install.py
+~/.local/bin/wakey-panel
+```
+
+只有从源码安装时才需要在仓库根目录执行 `cargo build --locked --release --workspace` 和 `python3 apps/linux/install.py`。用户安装器更新程序、桌面菜单和 systemd 用户单元，保留已有设备和桥接令牌。
