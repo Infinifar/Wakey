@@ -7,10 +7,12 @@ on:
     paths:
       - .github/workflows/omarchy.yml
       - scripts/install-omarchy.sh
+      - deploy/linux/aur/PKGBUILD.in
   pull_request:
     paths:
       - .github/workflows/omarchy.yml
       - scripts/install-omarchy.sh
+      - deploy/linux/aur/PKGBUILD.in
 
 permissions:
   contents: read
@@ -35,15 +37,30 @@ jobs:
         run: |
           docker run --rm -i -v "$PWD/scripts/install-omarchy.sh:/install-omarchy.sh:ro" \
             archlinux:base bash -euo pipefail -s <<'ARCH'
-          pacman -Syu --noconfirm --needed sudo ttf-dejavu
+          sed -i 's/^#NoProgressBar/NoProgressBar/' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed sudo ttf-dejavu expect base-devel
+          export LC_ALL=C
           useradd -m desktop
           echo 'desktop ALL=(root) NOPASSWD: /usr/bin/pacman -U --needed /tmp/*.pkg.tar.zst' > /etc/sudoers.d/wakey
           chmod 440 /etc/sudoers.d/wakey
-          # Give the installer a controlling terminal for pacman's confirmation.
-          printf 'y\n' | runuser -u desktop -- script -qec 'cat /install-omarchy.sh | bash' /dev/null
+          # Answer only after pacman asks, since sudo can flush pre-fed terminal input.
+          runuser -u desktop -- expect <<'CONFIRM'
+          set timeout 180
+          spawn bash -c {cat /install-omarchy.sh | bash}
+          expect {
+            -exact "Proceed with installation?" { send "y\r"; exp_continue }
+            timeout { exit 124 }
+            eof { exit [lindex [wait] 3] }
+          }
+          CONFIRM
           pacman -Qk wakey-desktop-bin
           grep -Fx 'Exec=wakey-panel' /usr/share/applications/io.github.infinifar.Wakey.desktop
-          test -x /usr/bin/wakey-bridge && test -x /usr/bin/wakey-agent
+          test -x /usr/bin/wakey-bridge
+          test -x /usr/bin/wakey-agent
+          test -s /usr/share/wakey/omarchy.py
+          test -s /usr/share/wakey/Main.qml
+          test -s /usr/share/wakey/Settings.qml
+          test -s /usr/lib/systemd/user/wakey.service
           runuser -u desktop -- env QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
             timeout 45 wakey-panel --ui-smoke
           token=/home/desktop/.config/wakey/bridge.token
@@ -51,4 +68,21 @@ jobs:
           before=$(sha256sum "$token")
           runuser -u desktop -- bash /install-omarchy.sh
           test "$before" = "$(sha256sum "$token")"
+          # Exercise the AUR recipe without publishing it or installing Rust.
+          runuser -u desktop -- bash -euo pipefail -s <<'RECIPE'
+          cd "$HOME"
+          version=$(pacman -Q wakey-desktop-bin | cut -d' ' -f2)
+          base="https://github.com/Infinifar/Wakey/releases/download/v${version%-*}"
+          recipe="wakey-desktop-bin-$version.src.tar.gz"
+          curl -fsSLO "$base/$recipe"
+          curl -fsSL "$base/Wakey-Linux-${version%-*}-SHA256SUMS" | awk -v f="$recipe" '$2 == f' | sha256sum -c -
+          tar xzf "$recipe"
+          cd wakey-desktop-bin
+          makepkg --printsrcinfo | diff -u .SRCINFO -
+          makepkg --nosign
+          pkg="wakey-desktop-bin-$version-x86_64.pkg.tar.zst"
+          for path in usr/share/wakey/{omarchy.py,Main.qml,Settings.qml} usr/bin/wakey-{agent,bridge,panel}; do
+            bsdtar -xOf "$pkg" "$path" | cmp - "/$path"
+          done
+          RECIPE
           ARCH

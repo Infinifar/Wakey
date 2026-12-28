@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the prebuilt Wakey desktop package on Omarchy / Arch Linux.
+# Use the Omarchy AUR helper when available, with GitHub packages as a fallback.
 set -euo pipefail
 
 message() {
@@ -38,6 +38,15 @@ main() {
                 'An older user installation may override this package. Review the migration instructions first.'
             echo "$repo/blob/main/docs/linux.md#migrate"
         fi
+        # Never install the unrelated "wakey" package. Let yay handle review and confirmation.
+        if command -v yay >/dev/null && command -v jq >/dev/null &&
+           fetch --max-time 10 --retry 0 "https://aur.archlinux.org/rpc/v5/info?arg%5B%5D=$name" 2>/dev/null |
+               jq -e --arg name "$name" --arg repo "$repo" \
+               'any(.results[]; .Name == $name and .PackageBase == $name and .URL == $repo)' >/dev/null 2>&1; then
+            message "使用 AUR 软件包 $name" "Using AUR package $name"
+            exec yay -S --needed --aur "$name" </dev/tty
+        fi
+        message '使用 GitHub 上同一配方生成的 Arch 包。' 'Using the Arch package built from the same recipe on GitHub.'
     fi
 
     # Resolve once so the checksum list and the package always use the same tag.
