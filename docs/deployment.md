@@ -1,10 +1,30 @@
 # 桥接部署与接口
 
-先确定一台常在线、能向目标电脑所在网段广播的主机。Docker 和电脑版使用同一份配置。飞牛 NAS 用户可直接查看 [fnOS 原生包指南](../deploy/fnos/README.md)，路由器用户可直接查看 [OpenWrt 指南](../deploy/openwrt/README.md)。
+手机在同一局域网内可[直接唤醒](android.md)。异地使用时，在目标网段的常开设备上选一种桥接即可。可用[飞牛](../deploy/fnos/README.md)、[OpenWrt](../deploy/openwrt/README.md)、[Docker](#docker) 或[电脑](#desktop)。目标电脑睡眠后无法为自己提供桥接。
 
-## 准备设备和令牌
+<a id="settings"></a>
+## 设置项速查
 
-在仓库根目录操作。以下命令用于首次配置，已有文件时请先备份，令牌更换后需更新手机端或代理端的令牌。
+示例中，电脑 `desk` 的内网地址是 `192.168.1.20/24`，桥接运行在另一台常开的主机上。
+
+| 设置项 | 在哪里填 | 示例与用途 |
+| --- | --- | --- |
+| 设备名称 | 手机 | 自定义显示名，如「书房电脑」，仅供识别。 |
+| 设备 ID · `id` | 桥接、手机桥接模式、Agent | `desk`，三处一致。同一桥接内唯一，区分大小写，限 1–48 个英文字母、数字、`-` 或 `_`。 |
+| 目标 MAC · `mac` | 桥接或手机直发 | `02:AB:CD:EF:01:23`，填待唤醒电脑的有线网卡地址。 |
+| 广播地址与 UDP 端口 · `destination` | 桥接或手机直发 | `192.168.1.255:9`，按目标网段的掩码计算，默认端口 9。 |
+| 设备 IPv4 | 手机直发，可选 | `192.168.1.20`，仅用于「检测」。 |
+| 桥接地址 | 手机桥接模式 | `https://wake.example.com`，指向自备的 [HTTPS 入口](#https-和手机配置)，可带端口，不带路径。 |
+| 桥接令牌 · `bridge.token` | 桥接生成或手动配置，手机按提示输入 | 一个桥接共用一个令牌。仅证书模式由代理验证证书并代填令牌。 |
+| 监听地址 · `listen` | 被控电脑，仅远程控制 | `192.168.1.20:8788`，Agent 监听的本机内网 IPv4 和 TCP 端口。 |
+| 控制地址 · `control` | 桥接，仅远程控制 | 与 Agent 的 `listen` 一致。仅唤醒时界面留空，JSON 省略此字段。 |
+| 控制密钥 · `control.key` | 被控电脑生成，控制端输入 | 每台电脑独立，用于验证电源操作请求。不要复用桥接令牌。 |
+
+「桥接在线」表示服务可达。「已发包」表示唤醒包已发送。两者都不能确认目标电脑已开机。
+
+## Docker 与命令行配置
+
+在仓库根目录首次配置时执行。已有配置请勿覆盖。飞牛和桌面图形版可直接在界面添加设备。
 
 ```sh
 umask 077
@@ -12,7 +32,7 @@ cp devices.example.json devices.json
 openssl rand -hex 32 > bridge.token
 ```
 
-编辑 `devices.json`。每个 ID 需唯一，允许 1–48 个英文字母、数字、下划线或短横线。`destination` 是桥接主机向局域网发包的 IPv4 地址和端口。示例地址用于 `192.168.1.0/24`，请按实际子网替换。
+按上表填写 `devices.json`。仅唤醒时使用以下格式，远程控制见[配对示例](control.md)。
 
 ```json
 [
@@ -24,7 +44,11 @@ openssl rand -hex 32 > bridge.token
 | --- | --- | --- |
 | `WAKEY_LISTEN` | `127.0.0.1:8787` | HTTP 监听地址，建议保持回环 |
 | `WAKEY_DEVICES` | `devices.json` | JSON 数组文件，至少一个设备 |
-| `WAKEY_TOKEN_FILE` | `bridge.token` | 内容为 32 个随机字节的十六进制文本，长度 64，区分大小写 |
+| `WAKEY_TOKEN_FILE` | `bridge.token` | 32 个随机字节编码为 64 个十六进制字符，区分大小写 |
+| `WAKEY_PUBLIC_URL` | 空 | 向局域网公布的 HTTPS 地址，留空关闭[自动发现](#discovery)。 |
+| `WAKEY_DISCOVERY_INTERFACE` | 空 | 发布公告的可信网卡，如 `eth0`。启用发现时填写。 |
+
+上表为命令行默认值。Docker Compose 将设备清单和令牌只读挂载到 `/etc/wakey/`。`WAKEY_UID` 和 `WAKEY_GID` 指定容器用户，需能读取两个文件。
 
 令牌不能放入 URL、镜像或版本库。配置变更后要重启服务。Docker 使用单文件绑定挂载，替换文件后用 `docker compose up -d --force-recreate` 重新创建容器。
 
@@ -57,7 +81,9 @@ docker buildx build --load --platform linux/amd64 -t wakey:local -f deploy/docke
 <a id="desktop"></a>
 ## 电脑端
 
-Windows 提供安装版和便携版，macOS 提供原生应用，Linux 提供 Qt Quick 面板。各平台保留命令行常驻程序。直接使用命令行预编译程序时，将程序与 `devices.json`、`bridge.token` 放在同一目录，在该目录启动即可。需要从源代码构建时安装 Rust 并执行 `cargo build --locked --release -p wakey-bridge`。
+- **本机控制（Agent）**　允许其他设备控制这台电脑。填本机 ID 和监听地址，勾选允许的操作。默认只允许锁屏，模拟模式只验证请求。详见[配对步骤](control.md)。
+- **唤醒桥接（Bridge）**　为同网段的电脑发包和转发指令。填写目标 ID、MAC 和广播地址。已有常开桥接时，可只运行 Agent。
+- **控制面板**　Windows、macOS 可直接唤醒。Linux 面板连接本机桥接，可发起唤醒及已授权的电源操作。
 
 ### 桌面启动设置
 
@@ -80,69 +106,45 @@ Windows 提供安装版和便携版，macOS 提供原生应用，Linux 提供 Qt
 | Intel / AMD | `Wakey-Windows-x64-Setup.exe` | `Wakey-Windows-x64.exe` |
 | Windows 11 ARM | `Wakey-Windows-arm64-Setup.exe` | `Wakey-Windows-arm64.exe` |
 
-双击安装包，在同一页选择安装位置、桌面快捷方式和登录自启。向导默认跟随 Windows 外观，点击右上角的太阳或月亮可以切换深浅色。点击语言按钮可切换简体中文、繁体中文和英文。未安装中文字体的系统会使用英文。
+安装向导默认跟随系统外观，可切换深浅色和简体中文、繁体中文、英文。安装版和便携版都使用 GDI 绘制，无需 DirectX 12。EXE 未做 Windows 代码签名，请先核对下载来源和校验值。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/windows-setup-dark.png">
   <img src="images/windows-setup.png" width="720" alt="Wakey 单页安装向导，包含安装路径、桌面快捷方式和登录自启选项">
 </picture>
 
-[查看浅色向导](images/windows-setup.png) · [查看深色向导](images/windows-setup-dark.png)
+| 设置项 | 作用 |
+| --- | --- |
+| 安装位置 | 默认 `%LOCALAPPDATA%\Programs\Wakey`。配置和密钥与 EXE 同目录，便携版也要放在个人可写的私有目录。 |
+| 桌面快捷方式 | 默认关闭。安装版自动创建开始菜单入口。 |
+| 登录 Windows 时打开 Wakey | 默认关闭。只负责打开应用，两项后台服务在「设置」中单独启用。移动便携版前先关闭此项。 |
 
-默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Wakey` 并创建开始菜单快捷方式。首次安装默认不创建桌面快捷方式，也不开启登录自启。启用「登录 Windows 时打开 Wakey」只会打开应用。本机控制和唤醒桥接的自动启动需在应用右上角的「设置」中单独配置。
+在「唤醒桥接」中点「唤醒」可直接发包。要给手机提供桥接，点「保存并启动」。要让手机控制本机，打开「本机控制」按[配对步骤](control.md)设置。
 
-升级时向导会读取上次的安装目录，保留已有的登录项。卸载只移除本安装注册的登录项，保留配置和密钥。转交电脑前请自行清理这些文件。便携版需放在个人可写的私有目录。两个版本共用当前用户的登录项，移动便携版 EXE 前请先关闭登录自启。
-
-两种版本都使用 Windows GDI 和 CPU 绘制，无需 DirectX 12。当前安装包没有 Windows 代码签名，系统可能提示发布者未知。请核对下载来源与文件校验值。
-
-1. **本机控制** 选择设备 ID，检查自动建议的网卡地址和端口。使用 VPN 或多网卡时，确认填写实际的局域网 IP。「允许手机对本机执行」下的四个按钮用于勾选权限，默认只勾选锁屏。保持模拟模式开启，点击左侧花形按钮「保存并启动」，将控制密钥复制到手机，按[配对指南](control.md)配置桥接。测试通过后停止模拟，取消模拟模式，重新启动并确认才能执行真实操作。
-2. **唤醒桥接** 填写设备 ID、目标 MAC 和网段广播地址，需要控制时再填写被控电脑的 IP 和端口。可添加多台设备。点击左侧花形按钮「唤醒」即可直接发包，无需启动桥接。右下角的「保存并启动」会在 `127.0.0.1:8787` 开启桥接。手机使用你自行提供的 HTTPS 地址和独立的桥接令牌。
-3. 右上角的太阳或月亮按钮可在本次运行中切换深浅主题。文件夹按钮可打开 EXE 所在的配置目录。
-4. 可以同时运行两项服务。运行时先停止对应服务再修改配置。最小化保持运行，退出程序停止两项服务。未单独授权自启时，每次重新打开都需确认真实操作。
+最小化后服务继续运行。修改服务配置前先停止对应服务，退出应用会停止两项服务。卸载保留配置和密钥，转交电脑前请自行清理。
 
 <p>
   <img src="images/windows-bridge.png" width="49%" alt="Windows 唤醒桥接中的目标网卡、广播地址与控制地址">
   <img src="images/windows-settings.png" width="49%" alt="Windows 登录自启与服务启动选项">
 </p>
 
-**迁移旧版**　先关闭旧进程。把新版 EXE 放入原配置目录，可继续使用 `agent.json`、`control.key`、`devices.json` 和 `bridge.token`。首次保存时只生成缺少的密钥。不要在共享文件夹或同步盘里保存这些文件。不要把程序所在目录整体发给别人。
+<details>
+<summary>Windows 构建与静默安装</summary>
 
-从 Windows 源码构建时使用 Rust 1.91.1 MSVC 和 Windows SDK。在 `apps/windows` 中执行 `cargo test --release --locked` 和 `cargo build --release --locked`，将生成的 `target/release/wakey-desktop.exe` 重命名为 `Wakey.exe` 即可。图形版有独立的 Cargo 工作区，Docker 和路由器构建无需安装图形依赖。
+使用 Rust 1.91.1 MSVC 和 Windows SDK，在 `apps/windows` 中执行 `cargo test --release --locked` 和 `cargo build --release --locked`。[打包脚本](../scripts/package-windows.ps1)将 [Inno Setup](../deploy/desktop/Wakey.iss) 嵌入 [Rust 向导](../apps/windows/src/setup.rs)。静默安装可用 `/SILENT` 或 `/VERYSILENT`。
 
-#### Windows 发布文件
-
-[CI](https://github.com/Infinifar/Wakey/actions/workflows/ci.yml) 通过 [打包脚本](../scripts/package-windows.ps1) 把 [Inno Setup 安装引擎](../deploy/desktop/Wakey.iss) 嵌入 [Rust 向导](../apps/windows/src/setup.rs)。安装包可独立运行，支持 Inno Setup 的 `/SILENT` 和 `/VERYSILENT` 参数。两种架构都会测试深浅色渲染、中文路径、文件一致性、快捷方式、登录项、覆盖升级与卸载。GitHub 发布事件触发构建后，工作流会将四份 EXE 附加到对应版本，保留已有同名附件。使用默认 `GITHUB_TOKEN` 创建 Release 时需由发布流程直接上传。
-
-#### 旧版和命令行用法
-
-原 v0.4.0 ZIP 里的两个 EXE 为控制台程序。直接双击时，Agent 缺少模式参数，Bridge 在没有配置时也会退出。旧版请在 PowerShell 中切换到解压目录，再按下方步骤启动桥接，或按[配对指南](control.md)启动 Agent。若旧版提示缺少 VCRUNTIME140.dll，请从微软安装匹配架构的 Visual C++ 运行库。新版 CI 已静态链接该运行库。
-
-以下手动配置命令在仓库根目录的 PowerShell 中执行。生成令牌后请限制文件访问权限，手动编辑设备信息再启动。使用已编译的独立程序时将最后一行改成 `.\wakey-bridge.exe`。
-
-```powershell
-Copy-Item devices.example.json devices.json
-$bytes = New-Object byte[] 32
-$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$rng.Dispose()
-$token = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
-Set-Content -Path bridge.token -Value $token -Encoding ASCII
-notepad.exe devices.json
-.\target\release\wakey-bridge.exe
-```
-
-若通过任务计划程序登录时启动，需将「起始于」设为配置目录，运行账户需可读这两个文件。
+</details>
 
 <a id="macos"></a>
 ### macOS 13 及以上
 
 从 [GitHub Releases](https://github.com/Infinifar/Wakey/releases/latest) 下载 ZIP。在「关于本机」查看芯片，Apple Silicon 选 `Wakey-macOS-arm64.zip`，Intel 选 `Wakey-macOS-x64.zip`。解压后将 `Wakey.app` 拖入「应用程序」再打开。CI 仅使用本地临时签名（ad hoc），没有 Apple Developer ID 签名或公证。首次启动可能被 Gatekeeper 拦截。请先确认下载来源及校验值，再按系统的「隐私与安全性」提示处理，或在本机从源码构建。
 
-- **本机控制**　填写设备 ID、局域网 IP 和端口，选择权限后点花形按钮。默认只勾选锁屏，启动时只模拟操作。按[配对指南](control.md)在手机上测试，再停止服务，关闭模拟模式并确认启动。macOS 可能请求本地网络、自动化及辅助功能权限。
-- **唤醒桥接**　添加电脑，填写 MAC 和广播地址。点击「唤醒」可直接发包。要让手机连接，点右下角「保存并启动」，服务只监听 `127.0.0.1:8787`。自行配置手机可访问的 HTTPS 入口。桥接令牌与控制密钥分开生成。
-- **菜单栏**　红色关闭按钮和 ⌘W 只关闭窗口。点击菜单栏的电源图标可查看两项服务的状态、唤醒设备或重新打开窗口。选择「退出 Wakey」或按 ⌘Q 才会停止两项服务。电脑睡眠时如需从外部唤醒它，请把桥接部署在另一台常开的设备上。
-- **登录时启动**　点击右上角的设置图标，勾选「登录 Mac 时打开 Wakey」。若系统需要确认，请打开「系统设置 → 通用 → 登录项」允许 Wakey。保存配置后，可以分别选择启动时开启桥接和本机控制。登录项是否生效以系统设置为准。
-- **配置与升级**　文件保存在 `~/Library/Application Support/Wakey/`，右上角文件夹按钮可直接打开。替换应用保留配置。从命令行版迁移时，先退出旧进程，再把已有的 `agent.json`、`control.key`、`devices.json` 和 `bridge.token` 移到这个私有目录。不要分享密钥文件。
+- **本机控制**　按[配对步骤](control.md)设置，按系统提示授予本地网络、自动化或辅助功能权限。
+- **唤醒桥接**　点「唤醒」直接发包。要给手机提供桥接，点「保存并启动」并配置 HTTPS 入口。
+- **菜单栏**　⌘W 关闭窗口，服务继续运行。菜单栏电源图标可查看服务状态、唤醒电脑或打开窗口。⌘Q 退出并停止两项服务。
+- **登录项**　开启「登录 Mac 时打开 Wakey」后，按提示在「系统设置 → 通用 → 登录项」中允许。
+- **配置目录**　点击文件夹按钮打开 `~/Library/Application Support/Wakey/`。请勿分享密钥。
 
 <p>
   <img src="images/macos-computer.png" width="49%" alt="macOS 本机控制权限与模拟模式">
@@ -160,15 +162,11 @@ bash scripts/package-macos.sh arm64
 bash scripts/package-macos.sh x64
 ```
 
-默认输出到 `target/packages/`。CI 分别在两种架构上检查窗口、签名和可执行文件，发布新的 GitHub Release 时会在检查通过后附加两份 ZIP。旧版 Release 的附件保持不变。
+默认输出到 `target/packages/`。CI 检查窗口、签名及可执行文件后，将两份 ZIP 附加到对应的 Release。
 
-### Linux 与 macOS 命令行版
+### 命令行桥接
 
-Linux 预编译包内的 `bin/` 含桥接与可选的电脑控制代理，支持 ARM64 和 AMD64。需要桌面界面时参见 [Omarchy 4.6 安装说明](omarchy.md)。macOS 命令行包分别为 `wakey-macos-arm64.tar.gz` 和 `wakey-macos-x64.tar.gz`。远程控制需另行[配对并授权](control.md)。
-
-```sh
-./target/release/wakey-bridge
-```
+Linux 和 macOS 的命令行压缩包包含 `wakey-bridge` 与 `wakey-agent`。在私有目录内执行 `wakey-bridge --setup`，按提示生成设备配置和令牌。用 `wakey-bridge --check-config` 校验，再运行 `wakey-bridge` 启动服务。也可按上文手动配置。从源码构建时运行 `cargo build --locked --release -p wakey-bridge`。
 
 Linux 也可按当前用户安装 systemd 服务。以下命令假设已完成本地构建和首次配置。
 
@@ -197,8 +195,9 @@ systemctl --user enable --now wakey
 | --- | --- | --- |
 | `GET /healthz` | 无 | `200`，纯文本 `ok` |
 | `POST /v1/devices/{id}/wake` | `Authorization: Bearer <64 hex digits>` | `204`，无响应体 |
+| `POST /v1/devices/{id}/power/{action}` | 桥接令牌 + 请求体中的控制密钥 | `200` 模拟通过，`202` 系统接受请求，见[控制协议](control.md) |
 
-POST 不需要请求体。只向本地配置中的固定目标发一个 102 字节的包。下列测试会向配置的真实网段发送唤醒请求，请仅在自己的设备上运行。
+唤醒请求无需请求体，桥接只向配置中的固定目标发一个 102 字节的包。下列测试会向配置的真实网段发送唤醒请求，请仅在自己的设备上运行。
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$(cat bridge.token)" | \
@@ -219,7 +218,7 @@ printf 'Authorization: Bearer %s\n' "$(cat bridge.token)" | \
 <a id="discovery"></a>
 ## 局域网自动发现
 
-桥接公告默认关闭。请先配置手机能访问、证书校验可通过的 HTTPS 反向代理，再将以下设置添加到 Docker Compose 的 `.env`。电脑端可设置同名环境变量并重启进程。网卡名应与运行服务的宿主机一致。
+桥接公告默认关闭。请先配置手机能访问、证书校验可通过的 HTTPS 反向代理，再将以下设置添加到 Docker Compose 的 `.env`。使用 `wakey-bridge` 命令行程序时可设置同名环境变量并重启。网卡名应与运行服务的宿主机一致。
 
 ```dotenv
 WAKEY_PUBLIC_URL=https://wake.home.arpa:8443

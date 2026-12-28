@@ -2,7 +2,10 @@
 
 # Wakey for fnOS
 
-Run Wakey directly on an always-on NAS with **fnOS 1.1.3100 or later**. No Docker installation is required. Administrators can open Wakey from the fnOS desktop, select a computer, and wake it. The dashboard uses the [fnOS gateway](https://developer.fnnas.com/docs/core-concepts/gateway-registration/).
+Wakey runs on **fnOS 1.1.3100 or later** without Docker. The NAS hosts two components.
+
+- **Web controller.** Administrators can manage devices, wake a computer and rotate the bridge token. Local wake needs no phone, Agent or separate HTTPS endpoint.
+- **Bridge service.** The NAS sends wake packets on the local network. Android can also request lock, sleep, restart or shutdown. The NAS forwards these requests to [Wakey Agent](../../docs/control.md) on the target computer.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/fnos-dark.png">
@@ -24,12 +27,14 @@ The NAS reads recent IPv4 neighbors from `/proc/net/arp` and matches them to pri
 
 Have the computer access the NAS over Ethernet, then click **Discover** (发现) or **Refresh** (刷新). If it is still missing, click **+** or **Add device** (添加设备). Manual entries default to `255.255.255.255:9`. For a NAS with several network interfaces, specify the correct subnet broadcast address, such as `192.168.1.255:9` for `192.168.1.0/24`. The NAS must be able to broadcast to the target network.
 
-## Connect a phone and upgrade
+## Connect Android
 
-- On first launch, Wakey generates a bridge token. Open **Bridge token** (桥接令牌) under quick actions, or use the top-right button before adding a device. Rotating the token invalidates the old one on every phone.
-- On Android, choose **Add device → Bridge** and enter your HTTPS URL, device ID, and bridge token. You provide the HTTPS endpoint. The phone API listens only on `127.0.0.1:8787`. Keep that HTTP port off the public internet.
-- The [admin-only desktop entry](https://developer.fnnas.com/docs/core-concepts/app-entry/) uses `/app/wakey`. A separate Unix socket receives gateway requests and checks the administrator’s identity. The phone API does not expose the dashboard.
-- Version numbering restarts at v0.1.0. Before switching from a 0.4.x–0.6.x test build, back up `$TRIM_PKGETC/devices.json` and `$TRIM_PKGETC/bridge.token` securely. The NAS may require a reinstall. If startup fails, check `$TRIM_PKGVAR/bridge.log`, port availability, the configuration format, and socket permissions.
+- **Admin dashboard.** The [fnOS gateway](https://developer.fnnas.com/docs/core-concepts/gateway-registration/) serves `/app/wakey` through a dedicated Unix socket. Only administrators have access.
+- **Phone API.** Provide your own HTTPS endpoint for `127.0.0.1:8787` on the NAS. Keep this HTTP port off the public internet. Use the HTTPS origin without the dashboard path.
+- **Bridge token.** Generated on first start. Use **Bridge token** (桥接令牌) to view, copy or rotate it. After rotation, update every phone.
+- **Android.** Select **Add device → Bridge**. Enter the HTTPS origin and matching device ID, then provide the token when prompted. For power actions, enable remote control and enter the target computer’s separate control key.
+
+If startup fails, check `$TRIM_PKGVAR/bridge.log`, port availability, the configuration format and socket permissions.
 
 ## Build and test
 

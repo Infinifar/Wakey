@@ -75,7 +75,7 @@ class Devices(app: Application) : AndroidViewModel(app) {
         // New keys keep imports isolated from all existing tokens and encrypted identities.
         update(devices + backup.devices, backup.devices.getOrNull(backup.selected) ?: current)
         message = R.string.restored
-        backup.dynamicIcon?.let(::changeIcon)
+        changeIcon(backup.dynamicIcon)
     }
 
     private fun update(next: List<Device>, selected: Device?) {

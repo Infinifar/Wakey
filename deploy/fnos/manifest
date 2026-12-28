@@ -1,7 +1,7 @@
 appname=wakey
 version=0.1.0
 display_name=Wakey
-desc=在局域网内唤醒电脑，通过配对的 Wakey Agent 控制电源。可在桌面应用中选择局域网设备并管理唤醒设置。
+desc=在飞牛桌面管理和唤醒局域网电脑。NAS 同时提供桥接服务，可将手机发起的锁屏、睡眠、重启和关机请求转发给目标电脑上的 Wakey Agent。
 platform=@PLATFORM@
 source=thirdparty
 maintainer=Infinifar

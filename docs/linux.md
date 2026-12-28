@@ -1,18 +1,16 @@
 # Linux 安装指南
 
-> v0.1.0 重新开始版本编号。已安装 0.5.x 或 0.6.x 的用户请先备份 `~/.config/wakey/`。安装脚本不会自动降级。如需切换，请使用下方的本地包手动安装并核对包管理器的提示。
+Linux 可承担三种角色。**面板**通过本机桥接唤醒或控制其他电脑。**桥接服务**也可接收手机请求。**Wakey Agent** 让这台 Linux 电脑接受控制，需单独启用。参见[设置项速查](deployment.md#settings)。
 
 ## Omarchy / Arch Linux 快速安装
 
-优先使用 AUR 的 `wakey-desktop-bin`。在[确认已收录](https://aur.archlinux.org/packages?K=wakey-desktop-bin&SeB=n)且上游地址为本仓库后，运行 `yay -S --needed wakey-desktop-bin`。AUR 会调用 makepkg 打包，Rust 程序已经编译完成，Omarchy 的主题和锁屏适配随包安装。首次提交见[维护者指南](#aur-publish)。
-
-如 AUR 尚未收录，可直接执行以下命令。脚本在有 yay 和 jq 时优先检查对应 AUR 包，否则使用校验过 SHA-256 的 GitHub 预编译包。按提示确认后，从启动器打开 **Wakey**。
+运行以下命令安装 `wakey-desktop-bin`，无需编译 Rust。脚本优先选择上游匹配的 AUR 包，否则使用通过 SHA-256 校验的 GitHub 预编译包。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/install-omarchy.sh | bash
 ```
 
-[查看脚本](../scripts/install-omarchy.sh) · [Omarchy 主题和使用](omarchy.md) · [旧版迁移和卸载](#migrate)
+[查看脚本](../scripts/install-omarchy.sh) · [Omarchy 设置与 AUR 安装](omarchy.md) · [卸载](#uninstall) · [AUR 发布指南](#aur-publish)
 
 ## 手动安装
 
@@ -25,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/Infinifar/Wakey/main/scripts/instal
 | Arch / Omarchy | `wakey-desktop-bin-0.1.0-1-x86_64.pkg.tar.zst` | `wakey-desktop-bin-0.1.0-1-aarch64.pkg.tar.zst` |
 | 服务器或用户级安装 | `wakey-linux-amd64.tar.gz` | `wakey-linux-arm64.tar.gz` |
 
-AppImage 和 DEB 内含 Python 3.12 与 Qt 6，仍需系统提供图形驱动和基础桌面库。Qt 发行文件要求 x86_64 使用 glibc 2.28 或更新版本，ARM64 使用 glibc 2.39 或更新版本。两种架构的打包和无窗口启动测试均使用 Ubuntu 24.04。无图形环境的主机可直接使用原有压缩包里的 Rust 服务。
+AppImage 和 DEB 内含 Python 3.12 与 Qt 6，仍需系统提供图形驱动和基础桌面库。Qt 发行文件要求 x86_64 使用 glibc 2.28 或更新版本，ARM64 使用 glibc 2.39 或更新版本。两种架构的打包和无窗口启动测试均使用 Ubuntu 24.04。无图形环境的主机可直接使用 tar.gz 包里的 Rust 服务。
 
 下载同一版本的 `Wakey-Linux-0.1.0-SHA256SUMS`，进入下载目录后执行 `sha256sum --ignore-missing -c Wakey-Linux-0.1.0-SHA256SUMS`。确认所选文件显示 OK。
 
@@ -52,17 +50,17 @@ sudo apt install "./wakey_0.1.0-1_$(dpkg --print-architecture).deb"
 sudo pacman -U "./wakey-desktop-bin-0.1.0-1-$(uname -m).pkg.tar.zst"
 ```
 
-从应用菜单打开 Wakey，或运行 `wakey-panel`。服务由当前用户的 systemd 管理。添加设备后按提示启动，想要登录自启时执行 `systemctl --user enable --now wakey.service`。退出面板不停止已有服务。远程控制代理仍需按[配对指南](control.md)配置。
+从应用菜单打开 Wakey，或运行 `wakey-panel`。桥接由当前用户的 systemd 管理。添加设备后按提示启动。如需后台常驻，执行 `systemctl --user enable --now wakey.service`。本机 Agent 由面板单独启动，参见[配对指南](control.md)。
 
-<a id="migrate"></a>
+<a id="uninstall"></a>
 
-## 旧版迁移和卸载
+## 卸载
 
-升级保留 `~/.config/wakey/`。从旧版用户级安装迁移时，先退出旧面板并运行 `systemctl --user stop wakey.service`。请备份旧的 `~/.config/systemd/user/wakey.service`、`~/.local/bin/wakey-*` 和旧菜单项，将它们移出搜索路径后执行 `systemctl --user daemon-reload`，避免覆盖系统安装。卸载前可先执行 `systemctl --user disable --now wakey.service`，然后使用 `sudo apt remove wakey` 或 `sudo pacman -R wakey-desktop-bin`。用户的设备和令牌仍保留。
+关闭面板的登录自启并退出应用。若启用了 systemd 桥接，先执行 `systemctl --user disable --now wakey.service`。Arch 使用 `sudo pacman -R wakey-desktop-bin`，DEB 使用 `sudo apt remove wakey`，AppImage 直接删除文件。设备和密钥保留在 `~/.config/wakey/`。
 
 ## 让手机控制这台电脑
 
-新版面板点击右上角的设置图标。在 **Wakey Agent** 卡片中确认本机设备 ID 与内网 IPv4 地址，端口默认为 TCP 8788。选择允许的操作，点击「保存」后复制控制密钥到手机。默认只勾选锁屏，先在模拟模式下点击「启动」，按[配对指南](control.md)完成测试。关闭面板会停止它启动的 Agent。面板异常退出后，Agent 也会在管理管道关闭时停止。独立运行的命令行进程不受影响。
+点击面板右上角的设置图标。在 **Wakey Agent** 卡片中确认本机设备 ID 与内网 IPv4 地址，端口默认为 TCP 8788。选择允许的操作，点击「保存」后复制控制密钥到手机。默认只勾选锁屏，先在模拟模式下点击「启动」，按[配对指南](control.md)完成测试。关闭面板会停止它启动的 Agent。面板异常退出后，Agent 也会在管理管道关闭时停止。独立运行的命令行进程不受影响。
 
 「登录时打开 Wakey」在用户的 XDG 自动启动目录注册本面板。默认路径是 `~/.config/autostart/io.github.infinifar.Wakey.desktop`，需桌面会话支持 XDG Autostart。AppImage 记录的是原始文件路径，移动前先关闭此开关。卸载前请关闭登录自启。服务启动项在下次打开应用时生效，与手动启用的 systemd 桥接自启相互独立。退出面板不会关闭由 systemd 管理的桥接。
 

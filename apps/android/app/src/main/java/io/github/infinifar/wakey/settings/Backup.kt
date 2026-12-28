@@ -13,7 +13,7 @@ private const val LIMIT = 1024 * 1024
 
 data class Backup(
     val devices: List<Device>, val selected: Int, val language: String,
-    val dynamicIcon: Boolean? = null
+    val dynamicIcon: Boolean
 ) {
     fun json(): String = JSONObject().apply {
         put("format", "wakey-settings")
@@ -66,7 +66,7 @@ data class Backup(
             val selected = doc.getInt("selected")
             require(selected in devices.indices || (devices.isEmpty() && selected == -1))
             val dynamicIcon = doc.opt("dynamicIcon")
-            require(dynamicIcon == null || dynamicIcon is Boolean)
+            require(dynamicIcon is Boolean)
             return Backup(devices, selected, language, dynamicIcon)
         }
     }

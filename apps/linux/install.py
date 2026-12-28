@@ -19,7 +19,7 @@ UNIT = HERE / "assets/wakey.service" if BUNDLED else ROOT / "deploy/desktop/wake
 
 def install(src, dst, mode=0o644):
     dst.parent.mkdir(parents=True, exist_ok=True)
-    # Replacing the directory entry also works while an old binary is running.
+    # Replace the directory entry atomically even while the program is running.
     with tempfile.TemporaryDirectory(dir=dst.parent) as staging:
         ready = Path(staging) / dst.name
         shutil.copyfile(src, ready)

@@ -2,7 +2,16 @@
 
 # Wakey for OpenWrt and LuCI
 
-Use your router to send Wake-on-LAN packets on the local subnet. A single `wakey` IPK provides a bridge managed by procd and configurable through LuCI or UCI. The service starts disabled. It leaves the firewall unchanged and does not listen on the WAN interface.
+OpenWrt runs the **bridge service**. LuCI configures it. Android initiates wake or power requests, and [Wakey Agent](../../docs/control.md) executes authorized power actions on the computer. The procd service starts disabled, leaves the firewall unchanged and does not listen on WAN.
+
+| LuCI field | Purpose |
+| --- | --- |
+| Enable | Start the bridge after configuring its token and at least one device. |
+| Advertised HTTPS URL | Phone-facing URL for LAN announcements. Leave blank to disable discovery. |
+| Trusted LAN interface | Interface for announcements, usually `br-lan`. |
+| Device ID / MAC address | A unique ID on this bridge and the target’s wired MAC address. |
+| IPv4 broadcast address / UDP port | Target subnet broadcast address and wake port, usually 9. |
+| Control address | Optional Agent endpoint such as `192.168.1.20:8788`. Leave blank for wake only. |
 
 ## LuCI themes
 

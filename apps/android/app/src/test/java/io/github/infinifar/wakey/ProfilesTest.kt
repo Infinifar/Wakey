@@ -4,6 +4,7 @@ import io.github.infinifar.wakey.core.*
 import io.github.infinifar.wakey.data.*
 import io.github.infinifar.wakey.discovery.*
 import io.github.infinifar.wakey.settings.Backup
+import org.json.JSONException
 import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -16,7 +17,7 @@ class ProfilesTest {
         "https://host.local:8443", "desk", StoredTls("private-identity", "private-ca"), true))
 
     @Test fun portableSettingsPreserveRoutesButNeverTrustOrReuseSecrets() {
-        val text = Backup(listOf(local, bridge), 1, "zh-Hant").json()
+        val text = Backup(listOf(local, bridge), 1, "zh-Hant", dynamicIcon = true).json()
         for (secret in listOf("secret-key", "private-identity", "private-ca", "original", "token", "password")) {
             assertFalse(text.contains(secret))
         }
@@ -34,36 +35,45 @@ class ProfilesTest {
         assertEquals(bridge, bridge.encode().decode())
     }
 
-    @Test fun iconPreferenceRoundTripsAndLegacyBackupsLeaveItUnspecified() {
-        val legacy = Backup(emptyList(), -1, "")
-        assertNull(Backup.parse(legacy.json()).dynamicIcon)
+    @Test fun iconPreferenceIsRequiredAndMustBeBoolean() {
         for (choice in listOf(true, false)) {
-            assertEquals(choice, Backup.parse(legacy.copy(dynamicIcon = choice).json()).dynamicIcon)
+            val json = Backup(emptyList(), -1, "", dynamicIcon = choice).json()
+            assertEquals(choice, Backup.parse(json).dynamicIcon)
+            val obj = JSONObject(json)
+            obj.remove("dynamicIcon")
+            assertThrows(IllegalArgumentException::class.java) { Backup.parse(obj.toString()) }
+            obj.put("dynamicIcon", choice.toString())
+            assertThrows(IllegalArgumentException::class.java) { Backup.parse(obj.toString()) }
         }
-        val invalid = JSONObject(legacy.json()).put("dynamicIcon", "false")
-        assertThrows(IllegalArgumentException::class.java) { Backup.parse(invalid.toString()) }
     }
 
     @Test fun invalidBackupIsRejectedAsAWhole() {
         for ((field, value) in listOf("version" to 3, "selected" to 193, "language" to "no-such-tag")) {
-            val obj = JSONObject(Backup(listOf(local), 0, "fr").json()).put(field, value)
+            val obj = JSONObject(Backup(listOf(local), 0, "fr", dynamicIcon = false).json()).put(field, value)
             assertThrows(IllegalArgumentException::class.java) { Backup.parse(obj.toString()) }
         }
         for ((field, value) in listOf("origin" to "http://example.org", "id" to "bad/id", "client" to "blob")) {
-            val obj = JSONObject(Backup(listOf(local, bridge), 0, "").json())
+            val obj = JSONObject(Backup(listOf(local, bridge), 0, "", dynamicIcon = false).json())
             obj.getJSONArray("devices").getJSONObject(1).put(field, value)
             assertThrows(IllegalArgumentException::class.java) { Backup.parse(obj.toString()) }
         }
     }
 
-    @Test fun legacyDeviceStillLoadsAndDifferentServersKeepIdenticalIdsApart() {
-        val old = local.encode().apply { remove("host") }.decode()
-        assertEquals("", (old.route as Route.Local).host)
+    @Test fun profileRequiresHostAndAuthenticationFlags() {
+        val noProbe = local.copy(route = (local.route as Route.Local).copy(host = ""))
+        assertEquals(noProbe, noProbe.encode().decode())
+        assertThrows(JSONException::class.java) { local.encode().apply { remove("host") }.decode() }
+        for (field in listOf("certificateOnly", "needsClient", "needsCa")) {
+            assertThrows(JSONException::class.java) { bridge.encode().apply { remove(field) }.decode() }
+        }
+    }
+
+    @Test fun differentServersKeepIdenticalIdsApart() {
         val a = candidate(WAKEY, "a", null, "", mapOf("v" to "1", "origin" to "https://a.local", "id" to "desk"))!!
         val b = candidate(WAKEY, "b", null, "", mapOf("v" to "1", "origin" to "https://b.local", "id" to "desk"))!!
         assertNotEquals(a.group(), b.group())
         assertTrue(a.route.needsLan())
-        assertEquals(3, listOf(a, b, old).groupBy { it.group() }.size)
+        assertEquals(3, listOf(a, b, local).groupBy { it.group() }.size)
     }
 
     @Test fun rejectInsecureAnnouncementsAndDoNotInventAMac() {

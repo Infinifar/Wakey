@@ -222,10 +222,7 @@ jobs:
           done
           grep -Fx 'pkgbase = wakey-desktop-bin' recipe/.SRCINFO
           grep -Fx "pkgver=$VERSION" recipe/PKGBUILD
-          # Include maintainer attribution when bootstrapping older release recipes.
-          if ! grep -q '^# Maintainer:' recipe/PKGBUILD; then
-            sed -i '1i# Maintainer: Infinifar <141352987+Infinifar at users dot noreply dot github dot com>' recipe/PKGBUILD
-          fi
+          grep -q '^# Maintainer: ' recipe/PKGBUILD
           for arch in amd64 arm64; do
             hash=$(jq -er --arg f "wakey-linux-$arch.tar.gz" '.assets[] | select(.name == $f) | .digest | .[7:]' "$RUNNER_TEMP/release.json")
             grep -F "$hash" recipe/.SRCINFO

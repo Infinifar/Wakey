@@ -12,31 +12,26 @@ DEFAULT = {
 }
 
 
-def roots():
-    home = Path.home()
-    return list(dict.fromkeys([
-        Path(os.getenv("XDG_STATE_HOME", home / ".local/state")) / "omarchy/current",
-        home / ".local/state/omarchy/current",
-        Path(os.getenv("XDG_CONFIG_HOME", home / ".config")) / "omarchy/current",
-    ]))
+def current():
+    state = os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state"
+    return Path(state) / "omarchy/current"
 
 
 def palette():
-    for root in roots():
-        try:
-            with (root / "theme/colors.toml").open("rb") as stream:
-                theme = tomllib.load(stream)
-            data = DEFAULT.copy()
-            for key in data:
-                value = theme.get(key)
-                if isinstance(value, str) and re.fullmatch("#[0-9a-fA-F]{6}", value):
-                    data[key] = value
-            name = root / "theme.name"
-            data["name"] = name.read_text().strip()[:50] if name.is_file() else "Omarchy"
-            return data
-        except (OSError, ValueError):
-            continue
-    return {**DEFAULT, "name": "Tokyo Night"}
+    root = current()
+    try:
+        with (root / "theme/colors.toml").open("rb") as stream:
+            theme = tomllib.load(stream)
+        data = DEFAULT.copy()
+        for key in data:
+            value = theme.get(key)
+            if isinstance(value, str) and re.fullmatch("#[0-9a-fA-F]{6}", value):
+                data[key] = value
+        name = root / "theme.name"
+        data["name"] = name.read_text().strip()[:50] if name.is_file() else "Omarchy"
+        return data
+    except (OSError, ValueError):
+        return {**DEFAULT, "name": "Tokyo Night"}
 
 
 def monospace():

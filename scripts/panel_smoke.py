@@ -17,8 +17,10 @@ import main
 def exercise(directory):
     main.CONFIG = directory
     os.environ["XDG_CONFIG_HOME"] = str(directory)
-    os.environ["XDG_STATE_HOME"] = str(directory)
-    current = directory / "omarchy/current"
+    state = directory / "state"
+    os.environ["XDG_STATE_HOME"] = str(state)
+    current = state / "omarchy/current"
+    assert main.omarchy.current() == current
     theme = current / "theme"
     theme.mkdir(parents=True)
     (theme / "colors.toml").write_text('accent = "#7aa2f7"')

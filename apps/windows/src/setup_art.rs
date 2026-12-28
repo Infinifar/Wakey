@@ -1,7 +1,5 @@
-//! Draw the original setup orbits at the current DPI, using the shared launcher artwork.
-use egui::{
-    Align2, Color32 as Color, FontId, Pos2, Rect, Stroke, StrokeKind, TextureHandle, Ui, vec2,
-};
+//! Draw the setup orbits at the current DPI, using the shared launcher artwork.
+use egui::{Align2, Color32 as Color, FontId, Rect, Stroke, StrokeKind, TextureHandle, Ui, vec2};
 
 pub fn paint(ui: &Ui, panel: Rect, base: Color, mascot: &TextureHandle) {
     let (sky, rings, accent, ink) = if ui.visuals().dark_mode {
@@ -19,7 +17,6 @@ pub fn paint(ui: &Ui, panel: Rect, base: Color, mascot: &TextureHandle) {
             Color::from_rgb(20, 45, 103),
         )
     };
-    // Keep the old 314-point composition centered in the wider panel.
     let scale = panel.height() / 314.;
     let center = panel.center_top() + vec2(0., 120. * scale);
     let p = ui.painter().with_clip_rect(panel);

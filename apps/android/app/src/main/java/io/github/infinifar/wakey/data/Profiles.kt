@@ -36,13 +36,13 @@ internal fun JSONObject.decode(importKey: String? = null): Device {
                 if (has("client")) getString("client") else null,
                 if (has("ca")) getString("ca") else null
             ),
-            optBoolean("certificateOnly", false),
-            optBoolean("needsClient", false),
-            optBoolean("needsCa", false),
+            getBoolean("certificateOnly"),
+            getBoolean("needsClient"),
+            getBoolean("needsCa"),
             optBoolean("powerEnabled", false)
         )
     } else {
-        Route.Local(getString("mac"), getString("broadcast"), getInt("port"), optString("host", ""))
+        Route.Local(getString("mac"), getString("broadcast"), getInt("port"), getString("host"))
     }
     return Device(importKey ?: getString("key"), getString("name"), route).also {
         it.validate(allowIncomplete = true)

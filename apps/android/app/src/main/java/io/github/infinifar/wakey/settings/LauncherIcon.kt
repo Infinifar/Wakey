@@ -8,7 +8,6 @@ import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import android.content.pm.PackageManager.DONT_KILL_APP
 import android.os.Build
 
-// Keep the original launcher component name for existing home screen shortcuts.
 private fun Context.launcher(dynamic: Boolean) =
     ComponentName(this, packageName + if (dynamic) ".DynamicLauncher" else ".MainActivity")
 

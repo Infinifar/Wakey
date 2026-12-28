@@ -34,9 +34,8 @@ main() {
         command -v pacman >/dev/null || fail '需要 Omarchy 或 Arch Linux。' 'Omarchy or Arch Linux is required.'
         (( EUID != 0 )) || fail '请用普通用户运行，安装时才需要 sudo。' 'Run as your desktop user. Only pacman needs sudo.'
         if [[ -e "$HOME/.local/bin/wakey-panel" || -e "$HOME/.config/systemd/user/wakey.service" ]]; then
-            message '检测到旧的用户级安装，可能会覆盖系统版。请先查看迁移说明。' \
-                'An older user installation may override this package. Review the migration instructions first.'
-            echo "$repo/blob/main/docs/linux.md#migrate"
+            message '用户目录下的 Wakey 程序或服务可能优先于系统包生效，请只启用一种安装方式。' \
+                'User-local Wakey files can shadow the system package. Use one installation method.'
         fi
         # Never install the unrelated "wakey" package. Let yay handle review and confirmation.
         if command -v yay >/dev/null && command -v jq >/dev/null &&

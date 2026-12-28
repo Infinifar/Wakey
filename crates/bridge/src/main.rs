@@ -34,10 +34,6 @@ fn setup() -> Result<()> {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
-    console::finish(run().await)
-}
-
-async fn run() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     #[cfg(all(feature = "fnos", target_os = "linux"))]
     if args == ["--fnos"] {
@@ -45,11 +41,7 @@ async fn run() -> Result<()> {
     }
     let setup_only = args == ["--setup"];
     let check = args == ["--check-config"];
-    if setup_only
-        || (console::interactive()
-            && env::var_os("WAKEY_DEVICES").is_none()
-            && env::var_os("WAKEY_TOKEN_FILE").is_none())
-    {
+    if setup_only {
         setup()?;
     }
     let devices = read_setting("WAKEY_DEVICES", "devices.json")?;
@@ -64,9 +56,6 @@ async fn run() -> Result<()> {
     let config = Config::parse(&devices, &read_setting("WAKEY_TOKEN_FILE", "bridge.token")?)?;
     if check || setup_only {
         return Ok(());
-    }
-    if console::interactive() {
-        eprintln!("手机请连接 HTTPS 反向代理。按 Ctrl+C 停止桥接。");
     }
     let address: SocketAddr = env::var("WAKEY_LISTEN")
         .unwrap_or_else(|_| "127.0.0.1:8787".into())

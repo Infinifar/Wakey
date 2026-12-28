@@ -4,5 +4,4 @@
 gradlew text eol=lf
 *.jar binary
 
-/deploy/desktop/README.txt text eol=crlf
 /deploy/fnos/cmd/* text eol=lf

@@ -2,16 +2,9 @@
 use anyhow::{Context, Result, ensure};
 use std::{
     fs::OpenOptions,
-    io::{self, IsTerminal, Write},
+    io::{self, Write},
     path::Path,
 };
-
-pub fn interactive() -> bool {
-    cfg!(windows)
-        && std::env::args_os().len() == 1
-        && io::stdin().is_terminal()
-        && io::stderr().is_terminal()
-}
 
 pub fn prompt(question: &str, default: &str) -> Result<String> {
     eprint!("{question} [{default}] > ");
@@ -50,14 +43,4 @@ pub fn ensure_secret(path: &str) -> Result<()> {
     }
     eprintln!("手机配对时请在本机查看 {path}，请勿分享或上传。");
     Ok(())
-}
-
-pub fn finish(result: Result<()>) -> Result<()> {
-    if interactive()
-        && let Err(error) = &result
-    {
-        eprintln!("\nWakey 启动失败\n{error:#}");
-        let _ = prompt("请检查当前目录的配置、IP 和端口。按回车退出", "");
-    }
-    result
 }

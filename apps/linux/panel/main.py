@@ -151,9 +151,9 @@ class Dashboard(QObject):
     @Slot()
     def reload(self):
         # Omarchy swaps the theme directory atomically. Re-arm the watches after each swap.
-        candidates = [CONFIG, CONFIG / "devices.json"]
-        for root in omarchy.roots():
-            candidates += [root, root / "theme", root / "theme/colors.toml", root / "theme.name"]
+        root = omarchy.current()
+        candidates = [CONFIG, CONFIG / "devices.json", root, root / "theme",
+                      root / "theme/colors.toml", root / "theme.name"]
         watched = set(self.watcher.directories() + self.watcher.files())
         for item in candidates:
             if item.exists() and str(item) not in watched:

@@ -8,7 +8,7 @@ fn setup() -> Result<()> {
     eprintln!("Wakey · 被控电脑  {}", env::current_dir()?.display());
     if !std::path::Path::new("agent.json").try_exists()? {
         let id = console::prompt("设备 ID，与桥接端保持一致", "desk")?;
-        let ip = console::prompt("本机局域网 IPv4，可用 ipconfig 查看", "填写本机地址")?;
+        let ip = console::prompt("本机局域网 IPv4", "填写本机地址")?;
         let json = serde_json::json!({
             "id": id, "listen": format!("{ip}:8788"), "allow": ["lock"]
         })
@@ -21,10 +21,6 @@ fn setup() -> Result<()> {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
-    console::finish(run().await)
-}
-
-async fn run() -> Result<()> {
     let mut args = env::args().skip(1).collect::<Vec<_>>();
     let panel = args.len() == 2 && args[1] == "--panel";
     if panel {
@@ -34,7 +30,7 @@ async fn run() -> Result<()> {
     let simulate = match args.as_slice() {
         [mode] if mode == "--dry-run" => true,
         [mode] if mode == "--enable" || mode == "--resume" => false,
-        _ if setup_only || console::interactive() => {
+        _ if setup_only => {
             setup()?;
             true
         }
@@ -62,9 +58,6 @@ async fn run() -> Result<()> {
     }
     if setup_only {
         return Ok(());
-    }
-    if console::interactive() {
-        eprintln!("模拟模式，不执行电源操作。按 Ctrl+C 停止。");
     }
     let server = serve(config, key, simulate, |_| {});
     if !panel {

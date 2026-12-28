@@ -2,7 +2,16 @@
 
 # OpenWrt 与 LuCI
 
-让 OpenWrt 路由器为同网段的电脑发送唤醒包。安装一个 `wakey` IPK 即可通过 LuCI 或 UCI 配置桥接，服务由 procd 管理。默认禁用，不修改防火墙，也不监听 WAN。
+路由器运行**桥接服务**，为手机发送唤醒包或转发电源指令。LuCI 只配置桥接，实际操作从手机发起。被控电脑执行电源指令需要 [Wakey Agent](../../docs/control.md)。服务由 procd 管理，默认禁用，不修改防火墙，不监听 WAN。
+
+| LuCI 设置 | 用途 |
+| --- | --- |
+| Enable | 配好令牌和至少一台设备后启用桥接。 |
+| Advertised HTTPS URL | 向局域网公布手机可访问的 HTTPS 地址。留空关闭发现。 |
+| Trusted LAN interface | 发布公告的内网接口，默认 `br-lan`。 |
+| Device ID / MAC address | 桥接内唯一的设备 ID 和目标电脑的有线网卡地址。 |
+| IPv4 broadcast address / UDP port | 目标网段广播地址，默认 UDP 端口 9。 |
+| Control address | 仅远程控制需要，填写 Agent 监听地址，如 `192.168.1.20:8788`。 |
 
 ## LuCI 主题
 

@@ -5,7 +5,7 @@
   Wakey
 </h1>
 
-<p align="center">用手机唤醒家里或办公室的电脑。配对后，还能远程锁屏、重启、关机或让电脑进入睡眠。</p>
+<p align="center">用手机、飞牛 NAS 或另一台电脑唤醒目标电脑。需要锁屏、睡眠、重启或关机时，在目标电脑上启用 Wakey Agent。</p>
 
 <p align="center">
   <a href="https://github.com/Infinifar/Wakey/releases/latest"><strong>下载</strong></a> ·
@@ -63,24 +63,26 @@
 
 </details>
 
-## 快速上手
+## 各端分工与下载
 
-- **在家唤醒**　只需 Android 客户端。在电脑的 BIOS 和网卡设置中启用 Wake-on-LAN。手机连入同一局域网，点「发现」或用「＋」手动填写 MAC 和广播地址，保存后点「唤醒」。
-- **异地唤醒**　在同网段常开的 NAS、路由器或另一台电脑上[部署桥接](docs/deployment.md)。手机选择「桥接」，填写 HTTPS 地址、设备 ID 和令牌，也可配置 [mTLS](docs/mtls.md)。
-- **远程控制**　在目标电脑上启用 Wakey Agent，勾选允许的操作。按[配对指南](docs/control.md)连接桥接和手机，先用模拟模式测试锁屏。
+**控制端**发起请求，**桥接服务**在目标网段发唤醒包或转发控制指令，**被控端（Wakey Agent）**在电脑上执行获准的操作。
 
-「已发包」只表示发送成功。填写电脑 IP 后，可在直发模式下点「检测」检查连通性。桥接模式只检测桥接服务。
+| 平台 | 能做什么 | 下载与设置 |
+| --- | --- | --- |
+| [Android 12–17](docs/android.md) | 仅作控制端。可在局域网直发唤醒包，也可连接多个桥接。 | [v0.1.0 签名 APK](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-0.1.0-release.apk) |
+| [飞牛 fnOS](deploy/fnos/README.md) | 桥接服务 + 网页控制端。网页可管理设备、直接唤醒。手机可经 NAS 控制已配对的电脑。 | 签名 FPK [AMD64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-fnos-amd64-0.1.0.fpk) / [ARM64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-fnos-arm64-0.1.0.fpk) |
+| [Docker](docs/deployment.md#docker) | 无界面的桥接服务。另有独立的 [MCP 入口](docs/mcp.md)，只列出和唤醒设备。 | AMD64 / ARM64 · Docker Compose |
+| [OpenWrt](deploy/openwrt/README.md) | 路由器运行桥接，LuCI 只负责配置。 | 按架构选择 IPK |
+| [Windows](docs/deployment.md#windows) | 可直接唤醒其他电脑。桥接和本机 Agent 可独立启停。 | 安装版 [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64-Setup.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64-Setup.exe) · 便携版 [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64.exe) |
+| [macOS 13+](docs/deployment.md#macos) | 支持直接唤醒、桥接和本机 Agent，可驻留菜单栏。 | [Apple Silicon](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-arm64.zip) / [Intel](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-x64.zip) |
+| [Linux](docs/linux.md) | 面板通过本机桥接唤醒或控制其他电脑，也可启动本机 Agent。 | AppImage、DEB、[Arch / Omarchy](docs/omarchy.md) |
 
-## 下载与部署
+## 怎么搭配
 
-| 平台 | 安装和使用 |
-| --- | --- |
-| [Android 12–17](docs/android.md) | [v0.1.0 签名 APK](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/Wakey-0.1.0-release.apk) · 多桥接分组、设置备份、13 种语言 |
-| [Windows](docs/deployment.md#windows) | 安装版 [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64-Setup.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64-Setup.exe) · 便携版 [x64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-x64.exe) / [ARM64](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-Windows-arm64.exe) |
-| [macOS 13+](docs/deployment.md#macos) | [Apple Silicon](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-arm64.zip) / [Intel](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-x64.zip) · 菜单栏常驻 |
-| [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage、DEB、Arch 包和 AUR 构建文件 · [Omarchy 安装与 AUR](docs/omarchy.md) |
-| [Docker](docs/deployment.md#docker) | AMD64 / ARM64 · Docker Compose 部署，支持 [MCP 按需唤醒](docs/mcp.md) |
-| [飞牛 fnOS](deploy/fnos/README.md) | AMD64 / ARM64 · 选择设备后自动填入 MAC 和广播地址 · 签名 FPK [AMD64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-fnos-amd64-0.1.0.fpk) / [ARM64](https://github.com/Infinifar/Wakey/releases/download/v0.1.0/wakey-fnos-arm64-0.1.0.fpk) |
-| [OpenWrt](deploy/openwrt/README.md) | 按路由器架构选择 IPK，LuCI 支持 Argon 深浅主题 |
+- **同网段唤醒**　目标电脑在 BIOS 和网卡设置中启用 Wake-on-LAN。手机选「局域网直发」，或直接在飞牛网页选择电脑。填好有线网卡 MAC 和广播地址，点「唤醒」即可，无需 Agent。
+- **异地唤醒**　在目标网段选一台常开设备运行桥接，自行配置 HTTPS 入口。手机填桥接的 HTTPS 地址、设备 ID，首次唤醒时输入桥接令牌。已有飞牛桥接就无需再装 Docker。
+- **控制开机中的电脑**　在目标电脑启动 Agent，在桥接中填写它的控制地址，手机开启「远程控制」并输入该电脑的控制密钥。先用模拟模式测试锁屏。
+
+[设置项速查](docs/deployment.md#settings) · [手机设置](docs/android.md) · [电脑配对](docs/control.md) · [双向 TLS](docs/mtls.md)
 
 [全部下载与校验值](https://github.com/Infinifar/Wakey/releases/latest) · [系统架构](docs/architecture.md) · [本地开发](docs/development.md) · [MIT 许可证](LICENSE)

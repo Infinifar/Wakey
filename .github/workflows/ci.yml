@@ -83,15 +83,12 @@ jobs:
           if [[ "$RUNNER_OS" = Windows ]]; then py=python; suffix=".exe"; fi
           "$py" scripts/smoke.py "$out/wakey-bridge$suffix"
           "$py" scripts/control_smoke.py "$out/wakey-bridge$suffix" "$out/wakey-agent$suffix"
+          "$py" scripts/setup_smoke.py "$out/wakey-bridge$suffix" "$out/wakey-agent$suffix"
           mkdir dist
-          if [[ "$RUNNER_OS" = Windows ]]; then
-            cp deploy/desktop/Start-Wakey.bat "$out/"
-            python scripts/setup_smoke.py "$out/wakey-bridge.exe" "$out/wakey-agent.exe"
-          elif [[ "$RUNNER_OS" = Linux ]]; then
+          if [[ "$RUNNER_OS" = Linux ]]; then
             name="${{ matrix.name }}"
-            python3 scripts/setup_smoke.py "$out/wakey-bridge" "$out/wakey-agent"
             python3 scripts/package-linux.py "${name#linux-}" "$out" dist
-          else
+          elif [[ "$RUNNER_OS" = macOS ]]; then
             tar -czf dist/wakey-${{ matrix.name }}.tar.gz -C "$out" wakey-bridge wakey-agent
           fi
       - name: Build and test single-file Windows desktop

@@ -10,7 +10,7 @@
 ./apps/android/gradlew -p apps/android testDebugUnitTest lintDebug assembleDebug
 ```
 
-调试包位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。涉及设备备份、签名升级或翻译时，参见 [Android 指南](android.md)。
+调试包位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。涉及设备备份、签名验证或翻译时，参见 [Android 指南](android.md)。
 
 ## Rust 与集成测试
 
@@ -22,6 +22,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --locked --features fnos
 cargo build --locked
 python3 scripts/smoke.py target/debug/wakey-bridge
+python3 scripts/setup_smoke.py target/debug/wakey-bridge target/debug/wakey-agent
 cargo build --locked --features mcp
 python3 scripts/mcp_smoke.py target/debug/wakey-bridge
 python3 scripts/control_smoke.py target/debug/wakey-bridge target/debug/wakey-agent
