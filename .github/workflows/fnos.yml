@@ -11,6 +11,7 @@ on:
       - scripts/setup-fnpack.sh
       - scripts/package-fnos.py
       - scripts/verify-fnos.py
+      - scripts/fnos-certificate.py
 
 permissions:
   contents: read
@@ -88,8 +89,9 @@ jobs:
           cert="$RUNNER_TEMP/developer.crt"
           trap 'if [[ -f "$key" ]]; then unlink "$key"; fi' EXIT
           printf '%s\n' "$FNOS_PRIVATE_KEY" > "$key"
-          printf '%s\n' "$FNOS_CERTIFICATE" > "$cert"
-          unset FNOS_PRIVATE_KEY FNOS_CERTIFICATE
+          unset FNOS_PRIVATE_KEY
+          printf '%s' "$FNOS_CERTIFICATE" | /usr/bin/python3 scripts/fnos-certificate.py > "$cert"
+          unset FNOS_CERTIFICATE
           openssl pkey -in "$key" -passin pass: -check -noout
           openssl x509 -in "$cert" -noout -checkend 0
           python3 scripts/package-fnos.py "$ARCH" "$RUNNER_TEMP/wakey-bridge" "$RUNNER_TEMP" \
