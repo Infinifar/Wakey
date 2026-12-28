@@ -77,7 +77,7 @@ Wakey v0.6.0 with sample devices and network settings. The macOS and fnOS screen
 | [macOS 13+](docs/deployment.md#macos) | [Apple silicon](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-arm64.zip) / [Intel](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-x64.zip) · Runs in the menu bar. |
 | [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage, DEB, Arch packages, and AUR build files · [Omarchy panel](docs/omarchy.md) |
 | [Docker](docs/deployment.md#docker) | AMD64 / ARM64 · Deploy with Docker Compose or let an AI agent [wake a device via MCP](docs/mcp.md). |
-| [fnOS](deploy/fnos/README.en.md) | AMD64 / ARM64 · Select a device to fill in its MAC and broadcast addresses. Unsigned FPKs are for testing only. |
+| [fnOS](deploy/fnos/README.en.md) | AMD64 / ARM64 · Select a device to fill in its MAC and broadcast addresses. [Signed FPK builds](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml). |
 | [OpenWrt](deploy/openwrt/README.en.md) | Choose the IPK for your router’s architecture. LuCI supports Argon’s light and dark themes. |
 
 The fnOS and OpenWrt guides are available in English. Other guides are in Simplified Chinese.

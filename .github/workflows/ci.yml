@@ -164,19 +164,7 @@ jobs:
         run: |
           name="${{ matrix.name }}"
           arch="${name#linux-}"
-          tool=amd64
-          sha=f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269
-          if [[ "$arch" = arm64 ]]; then
-            tool=arm
-            sha=443a8020576e415f753f1e9ef672ab168b00c9de8530f50d25fd8707797190ce
-          fi
-          if ! command -v convert >/dev/null && ! command -v magick >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends imagemagick
-          fi
-          curl --fail --location --retry 3 --max-time 90 "https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-$tool" -o "$RUNNER_TEMP/fnpack"
-          echo "$sha  $RUNNER_TEMP/fnpack" | sha256sum --check
-          chmod +x "$RUNNER_TEMP/fnpack"
+          bash scripts/setup-fnpack.sh "$arch"
           node --check deploy/fnos/app/ui/app.js
           export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld
           export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld

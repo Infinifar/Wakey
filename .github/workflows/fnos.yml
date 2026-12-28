@@ -1,0 +1,134 @@
+name: Signed fnOS packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fnos.yml
+      - scripts/setup-fnpack.sh
+      - scripts/package-fnos.py
+      - scripts/verify-fnos.py
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix: &architectures
+        include:
+          - { os: ubuntu-24.04, arch: amd64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, arch: arm64, target: aarch64-unknown-linux-musl }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build native fnOS bridge
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          TARGET: ${{ matrix.target }}
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            test "$TAG" = "v$(sed -n 's/^version=//p' deploy/fnos/manifest)"
+          fi
+          node --check deploy/fnos/app/ui/app.js
+          rustup toolchain install 1.91.1 --profile minimal --target "$TARGET"
+          cargo +1.91.1 build --locked --release --features fnos -p wakey-bridge --target "$TARGET"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fnos-bridge-${{ matrix.arch }}
+          path: target/${{ matrix.target }}/release/wakey-bridge
+          if-no-files-found: error
+          retention-days: 1
+
+  # Keep the signing material off the machines that executed Cargo build scripts.
+  sign:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: *architectures
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: fnos-bridge-${{ matrix.arch }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}
+      - name: Prepare pinned fnpack and verifier
+        run: |
+          bash scripts/setup-fnpack.sh "$ARCH"
+          if ! /usr/bin/python3 -c 'import cryptography.x509'; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3-cryptography
+          fi
+      - name: Sign FPK with the fnOS developer certificate
+        env:
+          FNOS_PRIVATE_KEY: ${{ secrets.FNOS_PRIVATE_KEY }}
+          FNOS_CERTIFICATE: ${{ secrets.FNOS_CERTIFICATE }}
+        run: |
+          set -euo pipefail
+          : "${FNOS_PRIVATE_KEY:?Missing FNOS_PRIVATE_KEY}" "${FNOS_CERTIFICATE:?Missing FNOS_CERTIFICATE}"
+          umask 077
+          key="$RUNNER_TEMP/developer.key"
+          cert="$RUNNER_TEMP/developer.crt"
+          trap 'if [[ -f "$key" ]]; then unlink "$key"; fi' EXIT
+          printf '%s\n' "$FNOS_PRIVATE_KEY" > "$key"
+          printf '%s\n' "$FNOS_CERTIFICATE" > "$cert"
+          unset FNOS_PRIVATE_KEY FNOS_CERTIFICATE
+          openssl pkey -in "$key" -passin pass: -check -noout
+          openssl x509 -in "$cert" -noout -checkend 0
+          python3 scripts/package-fnos.py "$ARCH" "$RUNNER_TEMP/wakey-bridge" "$RUNNER_TEMP" \
+            --fnpack "$RUNNER_TEMP/fnpack" --key "$key" --cert "$cert"
+      - name: Verify signature, certificate and all FPK checksums
+        run: |
+          test ! -e "$RUNNER_TEMP/developer.key"
+          /usr/bin/python3 scripts/verify-fnos.py "$RUNNER_TEMP"/wakey-fnos-"$ARCH"-*.fpk \
+            --cert "$RUNNER_TEMP/developer.crt"
+          unlink "$RUNNER_TEMP/developer.crt"
+      - name: Test signed package on its native architecture
+        run: python3 scripts/fnos_smoke.py "$RUNNER_TEMP"/wakey-fnos-"$ARCH"-*.fpk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/wakey-fnos-${{ matrix.arch }}-*.fpk
+          archive: false
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wakey-fnos-*.fpk
+          merge-multiple: true
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Attach both verified FPKs without replacing existing assets
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          files=(wakey-fnos-{amd64,arm64}-"${TAG#v}".fpk)
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > "wakey-fnos-$TAG-SHA256SUMS"
+          gh release upload "$TAG" "${files[@]}" "wakey-fnos-$TAG-SHA256SUMS" --repo "$GITHUB_REPOSITORY"

@@ -80,7 +80,7 @@
 | [macOS 13+](docs/deployment.md#macos) | [Apple Silicon](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-arm64.zip) / [Intel](https://github.com/Infinifar/Wakey/releases/latest/download/Wakey-macOS-x64.zip) · 菜单栏常驻 |
 | [Linux](docs/linux.md) | AMD64 / ARM64 · AppImage、DEB、Arch 包和 AUR 构建文件 · [Omarchy 面板](docs/omarchy.md) |
 | [Docker](docs/deployment.md#docker) | AMD64 / ARM64 · Docker Compose 部署，支持 [MCP 按需唤醒](docs/mcp.md) |
-| [飞牛 fnOS](deploy/fnos/README.md) | AMD64 / ARM64 · 选择设备后自动填入 MAC 和广播地址 · FPK 仅供测试，尚未签名 |
+| [飞牛 fnOS](deploy/fnos/README.md) | AMD64 / ARM64 · 选择设备后自动填入 MAC 和广播地址 · [签名 FPK 构建](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml) |
 | [OpenWrt](deploy/openwrt/README.md) | 按路由器架构选择 IPK，LuCI 支持 Argon 深浅主题 |
 
 [全部下载与校验值](https://github.com/Infinifar/Wakey/releases/latest) · [系统架构](docs/architecture.md) · [本地开发](docs/development.md) · [MIT 许可证](LICENSE)

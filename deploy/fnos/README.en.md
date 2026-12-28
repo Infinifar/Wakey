@@ -50,6 +50,10 @@ You can also download and extract `fnos-test-linux-amd64` or `fnos-test-linux-ar
 
 ## Sign for distribution
 
+The [fnOS workflow](https://github.com/Infinifar/Wakey/actions/workflows/fnos.yml) builds, verifies, and tests the signed packages on AMD64 and ARM64 runners. Run it manually on `main` or push changes to the signing workflow or packaging scripts on `main` to get Actions artifacts. When a GitHub Release tag matches the manifest version (for example, `v0.6.0`), the workflow attaches both FPKs and SHA-256 checksums after both architectures pass. App Center submission is separate.
+
+Set the repository Actions secrets `FNOS_PRIVATE_KEY` and `FNOS_CERTIFICATE` to the full PEM text of the private key and certificate. The signing step removes the temporary private key on exit. Missing credentials fail the build. To verify the signature and file digests locally, run `python3 scripts/verify-fnos.py path/to/package.fpk --cert /secure/developer.crt` with Python cryptography installed. The fnOS platform checks account ownership and revocation.
+
 After developer verification, upload `developer.csr` under certificate management in the [Developer Center](https://developer.fnnas.com/console). Download the issued `developer.crt` and use it with the private key that generated the CSR. Upload only the CSR. Keep the private key outside the source and packaging directories.
 
 For each architecture, replace `--nosign` in the packaging command with `--key /secure/developer.key --cert /secure/developer.crt`. Alternatively, [import the certificate](https://developer.fnnas.com/docs/quick-started/app-signing/) and omit all three options. Follow the [official test procedure](https://developer.fnnas.com/docs/quick-started/test-application/) on the target fnOS system before submitting a signed build.
