@@ -81,7 +81,7 @@ makepkg -si
 
 ## 维护者发布流程
 
-[Linux desktop packages](../.github/workflows/linux-desktop.yml) 在正式 Release 发布时运行，也可从 main 手动指定已发布的版本。默认手动运行只构建，勾选 publish 才上传。若 Release 由 GitHub Actions 默认令牌创建，需从 main 调用 workflow_dispatch，或将发布脚本提交到对应的 `release/linux-vX.Y.Z` 分支。工作流会比对已有压缩包的 SHA-256。若尚无压缩包则从对应标签构建。已有同名附件的内容不一致时会停止，避免替换已发布的程序。
+从 `main` 手动运行 [Wakey release](../.github/workflows/release.yml)。默认 `build` 只构建和测试。Linux 任务复用同一运行中已验证的 AMD64 和 ARM64 压缩包，生成 AppImage、DEB、Arch 包和 AUR 配方。签名与上传方式见[发布检查](development.md#release)。
 
 <a id="aur-publish"></a>
 
@@ -97,6 +97,6 @@ AUR 接收打包文件。发布前按 [Arch 官方指南](https://wiki.archlinux
    cat ~/.ssh/wakey-aur.pub
    ```
 
-3. 把公钥这一整行添加到 AUR 的 **My Account → SSH Public Key**。把 `~/.ssh/wakey-aur` 私钥文件的完整文本保存为 [GitHub Actions Secret](https://github.com/Infinifar/Wakey/settings/secrets/actions) `AUR_SSH_PRIVATE_KEY`。私钥仅供 Actions 使用，请勿提交到仓库。工作流按 [AUR 公布的 Ed25519 指纹](https://aur.archlinux.org/)核对 SSH 主机。已有的 `AUR_KNOWN_HOSTS` 可继续使用，首次配置可省略。
-4. 在 [Linux desktop packages](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml) 选择 **Run workflow**，分支选 `main`，`tag` 填已发布的版本（例如 `v0.1.0`），只勾选 `aur_only`。该操作核对已发布的源包和双架构摘要，然后向 AUR 的 `wakey-desktop-bin` 仓库推送。首次成功推送即创建条目。
-5. 在 [AUR](https://aur.archlinux.org/packages/wakey-desktop-bin) 核对包名、版本和上游地址。后续发布时，工作流在 GitHub 附件上传成功后自动同步。维护者应在每次发布前复核配方和依赖。
+3. 把公钥这一整行添加到 AUR 的 **My Account → SSH Public Key**。把 `~/.ssh/wakey-aur` 私钥文件的完整文本保存为 [aur-publish 环境密钥](https://github.com/Infinifar/Wakey/settings/environments) `AUR_SSH_PRIVATE_KEY`。私钥仅供 Actions 使用，请勿提交到仓库。工作流按 [AUR 公布的 Ed25519 指纹](https://aur.archlinux.org/)核对 SSH 主机。已有的 `AUR_KNOWN_HOSTS` 可继续使用，首次配置可省略。
+4. 在 [Linux desktop packages](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml) 选择 **Run workflow**，分支选 `main`，`tag` 填已发布的版本（例如 `v0.1.0`），明确勾选 `confirm_aur`。该操作核对已发布的源包和双架构摘要，然后向 AUR 的 `wakey-desktop-bin` 仓库推送。首次成功推送即创建条目。
+5. 在 [AUR](https://aur.archlinux.org/packages/wakey-desktop-bin) 核对包名、版本和上游地址。后续每次同步也需单独确认。维护者应在每次发布前复核配方和依赖。

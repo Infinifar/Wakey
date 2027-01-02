@@ -1,25 +1,18 @@
 name: Signed fnOS packages
-
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/fnos.yml
-      - deploy/fnos/manifest
-      - scripts/setup-fnpack.sh
-      - scripts/package-fnos.py
-      - scripts/verify-fnos.py
-      - scripts/fnos-certificate.py
+  workflow_call:
+    secrets:
+      FNOS_PRIVATE_KEY:
+        required: false
+      FNOS_CERTIFICATE:
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix: &architectures
@@ -29,23 +22,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - name: Build native fnOS bridge
         env:
-          TAG: ${{ github.event.release.tag_name }}
           TARGET: ${{ matrix.target }}
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-            test "$TAG" = "v$(sed -n 's/^version=//p' deploy/fnos/manifest)"
-          fi
           node --check deploy/fnos/app/ui/app.js
           rustup toolchain install 1.91.1 --profile minimal --target "$TARGET"
           cargo +1.91.1 build --locked --release --features fnos -p wakey-bridge --target "$TARGET"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: fnos-bridge-${{ matrix.arch }}
           path: target/${{ matrix.target }}/release/wakey-bridge
@@ -54,6 +43,7 @@ jobs:
 
   # Keep the signing material off the machines that executed Cargo build scripts.
   sign:
+    environment: fnos-signing
     needs: build
     strategy:
       fail-fast: false
@@ -63,10 +53,10 @@ jobs:
     env:
       ARCH: ${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: fnos-bridge-${{ matrix.arch }}
           digest-mismatch: error
@@ -105,33 +95,8 @@ jobs:
           unlink "$RUNNER_TEMP/developer.crt"
       - name: Test signed package on its native architecture
         run: python3 scripts/fnos_smoke.py "$RUNNER_TEMP"/wakey-fnos-"$ARCH"-*.fpk
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: ${{ runner.temp }}/wakey-fnos-${{ matrix.arch }}-*.fpk
           archive: false
           if-no-files-found: error
-
-  publish:
-    if: github.event_name == 'release'
-    needs: sign
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: wakey-fnos-*.fpk
-          merge-multiple: true
-          skip-decompress: true
-          digest-mismatch: error
-      - name: Attach both verified FPKs without replacing existing assets
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          files=(wakey-fnos-{amd64,arm64}-"${TAG#v}".fpk)
-          for file in "${files[@]}"; do test -s "$file"; done
-          sha256sum "${files[@]}" > "wakey-fnos-$TAG-SHA256SUMS"
-          gh release upload "$TAG" "${files[@]}" "wakey-fnos-$TAG-SHA256SUMS" --repo "$GITHUB_REPOSITORY"

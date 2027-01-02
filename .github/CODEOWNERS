@@ -1,0 +1,10 @@
+# Request review of verification, packaging, authentication and power control changes.
+/.github/ @Infinifar
+/.agents/ @Infinifar
+/AGENTS.md @Infinifar
+/scripts/ @Infinifar
+/crates/control/ @Infinifar
+/crates/agent/ @Infinifar
+/crates/bridge/ @Infinifar
+/apps/android/app/src/test/ @Infinifar
+/deploy/ @Infinifar
