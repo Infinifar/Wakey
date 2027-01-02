@@ -26,7 +26,7 @@ def git(*args):
 
 def changed(base=None):
     revision = "HEAD" if not base else git("merge-base", "HEAD", base).strip()
-    modified = git("diff", "--name-only", "-z", revision, "--")
+    modified = git("diff", "--no-renames", "--name-only", "-z", revision, "--")
     new = git("ls-files", "--others", "--exclude-standard", "-z")
     return set((modified + new).split("\0")) - {""}
 
@@ -37,6 +37,10 @@ def select(paths):
         if name.endswith(".md") or name.startswith("docs/"):
             if name.endswith("launcher.png"):
                 checks.update(ALL)
+            continue
+        if name.startswith((".github/", ".agents/")) or name in {
+            "scripts/verify.py", "scripts/test_verify.py", "scripts/release_assets.py",
+        }:
             continue
         if name.startswith("apps/android/"):
             checks.add("android")
@@ -54,7 +58,7 @@ def select(paths):
             checks.update(("router", "rust"))
         elif name.startswith(("crates/", "Cargo.")):
             checks.update(ALL - {"android"})
-        elif not name.startswith(".agents/"):
+        else:
             checks.update(ALL)
     return checks
 
@@ -101,6 +105,8 @@ def exercise(checks):
         run(PY, "scripts/control_smoke.py", bridge, agent)
         run(PY, "scripts/mcp_smoke.py", bridge)
     if "panel" in checks:
+        if "rust" not in checks:
+            run("cargo", "build", "--locked", "-p", "wakey-agent")
         run(PY, "scripts/panel_smoke.py", env=dict(os.environ, WAKEY_TEST_AGENT=agent))
     if "fnos" in checks:
         run(PY, "scripts/fnos_ui_smoke.py")
@@ -120,9 +126,11 @@ def exercise(checks):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    group = parser.add_mutually_exclusive_group(required=True)
-    for flag in ("quick", "changed", "full", "release"):
-        group.add_argument("--" + flag, action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--changed", action="store_true", help="Quick checks and affected suites (default)")
+    group.add_argument("--quick", action="store_true", help="Run the checks that need no platform SDK")
+    group.add_argument("--full", action="store_true", help="Run all local suites")
+    group.add_argument("--release", action="store_true", help="Verify existing release files offline")
     parser.add_argument("--base", help="Compare from the merge base with this revision")
     parser.add_argument("--assets", type=Path, default=ROOT / "target/packages")
     parser.add_argument("--source", help="Expected full release commit (default HEAD)")

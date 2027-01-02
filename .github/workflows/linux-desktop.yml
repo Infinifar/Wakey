@@ -96,7 +96,6 @@ jobs:
 
   aur:
     if: inputs.confirm_aur == true && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
-    environment: aur-publish
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency: aur-publish

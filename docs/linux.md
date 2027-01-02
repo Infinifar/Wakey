@@ -97,6 +97,6 @@ AUR 接收打包文件。发布前按 [Arch 官方指南](https://wiki.archlinux
    cat ~/.ssh/wakey-aur.pub
    ```
 
-3. 把公钥这一整行添加到 AUR 的 **My Account → SSH Public Key**。把 `~/.ssh/wakey-aur` 私钥文件的完整文本保存为 [aur-publish 环境密钥](https://github.com/Infinifar/Wakey/settings/environments) `AUR_SSH_PRIVATE_KEY`。私钥仅供 Actions 使用，请勿提交到仓库。工作流按 [AUR 公布的 Ed25519 指纹](https://aur.archlinux.org/)核对 SSH 主机。已有的 `AUR_KNOWN_HOSTS` 可继续使用，首次配置可省略。
+3. 把公钥这一整行添加到 AUR 的 **My Account → SSH Public Key**。把 `~/.ssh/wakey-aur` 私钥文件的完整文本保存为 [仓库 Actions Secret](https://github.com/Infinifar/Wakey/settings/secrets/actions) `AUR_SSH_PRIVATE_KEY`。私钥仅供 Actions 使用，请勿提交到仓库。工作流按 [AUR 公布的 Ed25519 指纹](https://aur.archlinux.org/)核对 SSH 主机。已有的 `AUR_KNOWN_HOSTS` 可继续使用，首次配置可省略。
 4. 在 [Linux desktop packages](https://github.com/Infinifar/Wakey/actions/workflows/linux-desktop.yml) 选择 **Run workflow**，分支选 `main`，`tag` 填已发布的版本（例如 `v0.1.0`），明确勾选 `confirm_aur`。该操作核对已发布的源包和双架构摘要，然后向 AUR 的 `wakey-desktop-bin` 仓库推送。首次成功推送即创建条目。
 5. 在 [AUR](https://aur.archlinux.org/packages/wakey-desktop-bin) 核对包名、版本和上游地址。后续每次同步也需单独确认。维护者应在每次发布前复核配方和依赖。

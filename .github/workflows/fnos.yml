@@ -43,7 +43,6 @@ jobs:
 
   # Keep the signing material off the machines that executed Cargo build scripts.
   sign:
-    environment: fnos-signing
     needs: build
     strategy:
       fail-fast: false

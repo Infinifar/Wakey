@@ -60,7 +60,7 @@ python3 scripts/package-fnos.py arm64 target/aarch64-unknown-linux-musl/release/
 
 普通推送只检查未签名测试包。正式签名须在 `main` 手动运行 [Wakey release](https://github.com/Infinifar/Wakey/actions/workflows/release.yml)，选择 `draft` 或 `publish` 并确认标签。AMD64 和 ARM64 分别验签并测试安装。两者均通过后再汇总 FPK 和 SHA-256，飞牛商店需另行提交。
 
-在仓库的 `fnos-signing` 环境密钥中将 `FNOS_PRIVATE_KEY` 和 `FNOS_CERTIFICATE` 分别设置为私钥和证书的完整 PEM 文本。证书也支持 Base64 编码的 PEM 或 DER，请使用签发的 `developer.crt`，勿填写 CSR 或文件路径。签名步骤退出时删除临时私钥。缺少签名材料时构建会失败。可用 `python3 scripts/verify-fnos.py 路径.fpk --cert /secure/developer.crt` 在本地复核签名和包内文件（需要 Python cryptography）。证书归属和吊销状态由飞牛平台校验。
+在仓库的 Actions Secrets 中将 `FNOS_PRIVATE_KEY` 和 `FNOS_CERTIFICATE` 分别设置为私钥和证书的完整 PEM 文本。证书也支持 Base64 编码的 PEM 或 DER，请使用签发的 `developer.crt`，勿填写 CSR 或文件路径。签名步骤退出时删除临时私钥。缺少签名材料时构建会失败。可用 `python3 scripts/verify-fnos.py 路径.fpk --cert /secure/developer.crt` 在本地复核签名和包内文件（需要 Python cryptography）。证书归属和吊销状态由飞牛平台校验。
 
 开发者认证通过后，在[开发者中心](https://developer.fnnas.com/console)的证书管理页面上传 `developer.csr`，下载签发的 `developer.crt`。证书必须与生成 CSR 的私钥配套。只上传 CSR，私钥保存在源码和打包目录之外。
 

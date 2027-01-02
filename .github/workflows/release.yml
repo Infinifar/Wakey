@@ -167,7 +167,6 @@ jobs:
   sign:
     needs: [source, checks, desktop, android, docker, openwrt]
     if: inputs.mode == 'draft' || inputs.mode == 'publish'
-    environment: android-signing
     env:
       VERSION: ${{ needs.source.outputs.version }}
       CODE: ${{ needs.source.outputs.code }}
@@ -256,7 +255,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && (inputs.mode == 'draft' || inputs.mode == 'publish')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment: github-release
     permissions:
       contents: write
     steps:

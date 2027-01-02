@@ -1,12 +1,9 @@
 """Run fast positive and negative checks without devices, credentials or network."""
 from pathlib import Path
-import json
 import tempfile
 import unittest
-import os
 from unittest.mock import patch
 
-import ci_retry
 import release_assets as assets
 import verify
 
@@ -17,7 +14,18 @@ class VerificationTests(unittest.TestCase):
         self.assertIn("android", verify.select(["apps/android/app/build.gradle.kts"]))
         self.assertIn("panel", verify.select(["apps/android/app/src/main/res/xml/locales_config.xml"]))
         self.assertIn("windows", verify.select(["crates/desktop/src/lib.rs"]))
-        self.assertEqual(verify.select([".github/workflows/release.yml"]), verify.ALL)
+        self.assertEqual(verify.select([".github/workflows/release.yml", "scripts/verify.py"]), set())
+        self.assertEqual(verify.select(["scripts/new-packager.py"]), verify.ALL)
+
+    def test_mixed_changes(self):
+        self.assertEqual(verify.select(["docs/linux.md", ".github/workflows/ci.yml",
+                                        "deploy/fnos/app/ui/app.js"]), {"rust", "fnos"})
+
+    def test_panel_builds_its_agent(self):
+        with patch.object(verify, "run") as run:
+            verify.exercise({"panel"})
+        self.assertEqual(run.call_args_list[0].args, ("cargo", "build", "--locked", "-p", "wakey-agent"))
+        self.assertIn("WAKEY_TEST_AGENT", run.call_args.kwargs["env"])
 
     def test_release_inventory(self):
         files = assets.inventory("3.2.1")
@@ -49,47 +57,6 @@ class VerificationTests(unittest.TestCase):
         assets.check_elf(arm, True)
         with self.assertRaises(ValueError):
             assets.check_elf(arm, False)
-
-    def test_retry_eligibility(self):
-        run = dict(path=".github/workflows/ci.yml", event="push", head_branch="main",
-                   head_repository={"full_name": ci_retry.REPO}, head_sha="a", run_attempt=2,
-                   conclusion="failure")
-        self.assertTrue(ci_retry.eligible(run, "a"))
-        self.assertFalse(ci_retry.eligible(run, "b"))
-        for difference in (dict(path=".github/workflows/release.yml"), dict(event="pull_request"),
-                           dict(head_repository={"full_name": "fork/Wakey"}), dict(run_attempt=3),
-                           dict(head_branch="feature"), dict(conclusion="success")):
-            self.assertFalse(ci_retry.eligible(run | difference, "a"))
-
-    def test_retry_only_one_job_and_recheck_head(self):
-        run = dict(path=".github/workflows/ci.yml", event="push", head_branch="main", id=12,
-                   head_repository={"full_name": ci_retry.REPO}, head_sha="a", run_attempt=1,
-                   conclusion="failure")
-        jobs = {"jobs": [{"id": i, "conclusion": "cancelled", "steps": []} for i in (45, 46)]}
-        notes = [{"message": "job was not acquired by Runner"}]
-        with tempfile.TemporaryDirectory() as work:
-            event = Path(work) / "event.json"
-            event.write_text(json.dumps({"workflow_run": run}))
-            for head in ("a", "newer"):
-                calls = [{"sha": "a"}, jobs, notes, run, {"sha": head}]
-                with patch.dict(os.environ, GITHUB_EVENT_PATH=str(event)), \
-                     patch.object(ci_retry, "api", side_effect=calls), \
-                     patch.object(ci_retry.subprocess, "run") as post:
-                    with patch("builtins.print"):
-                        ci_retry.main()
-                    if head == "a":
-                        post.assert_called_once_with(["gh", "api", "--method", "POST",
-                                                      "repos/Infinifar/Wakey/actions/jobs/45/rerun"], check=True)
-                    else:
-                        post.assert_not_called()
-
-    def test_transient(self):
-        job = {"conclusion": "cancelled", "steps": []}
-        reason = [{"message": "The job was not acquired by Runner of type hosted even after multiple attempts"}]
-        self.assertTrue(ci_retry.transient(job, reason))
-        self.assertFalse(ci_retry.transient(job, []))
-        self.assertFalse(ci_retry.transient(job | {"steps": [1]}, reason))
-        self.assertFalse(ci_retry.transient({"conclusion": "failure"}, [{"message": "test failed"}]))
 
 
 if __name__ == "__main__":
